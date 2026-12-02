@@ -1,13 +1,56 @@
 import { Input } from "antd";
-import { useState, useEffect, forwardRef } from "react";
+import { useState, useEffect, useCallback, forwardRef } from "react";
+import { formatVietnameseNumber } from "@/utils/format";
 
-// Hàm format số Việt Nam
-export const formatVietnameseNumber = (value: number | string) => {
-  if (!value && value !== 0) return '';
-  const stringValue = value.toString().replace(/\./g, '');
-  const numberValue = parseFloat(stringValue);
-  if (isNaN(numberValue)) return '';
-  return numberValue.toLocaleString('vi-VN');
+/*
+ * Hàm format số dùng CHUNG từ utils/format.ts.
+ * Trước đây file này có bản sao riêng với cùng lỗi xoá hết dấu "." nên số
+ * thập phân bị hiển thị sai (0.018 -> "18"). Re-export để các file đang import
+ * từ đây vẫn dùng được mà chỉ còn MỘT nguồn logic duy nhất.
+ */
+export { formatVietnameseNumber };
+
+/**
+ * Chuyển số về chuỗi thô để đưa vào ô input khi user focus.
+ *
+ * LỖI ĐÃ SỬA: bản cũ dùng `rawValue.toString().replace(/\./g, '')` nên 1.5
+ * thành "15" (lệch 10 lần) và 0.018 thành "0018". Số phải giữ nguyên dấu thập
+ * phân, chỉ đổi dấu phẩy (định dạng VN) thành dấu chấm cho input HTML.
+ */
+const toRawString = (value: unknown): string => {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number") return String(value);
+  return String(value).replace(/,/g, ".");
+};
+
+/**
+ * Bỏ phân cách nghìn khỏi chuỗi user gõ, GIỮ dấu thập phân.
+ * "1.234.567" -> "1234567";  "1,5" -> "1.5";  "0.018" -> "0.018"
+ */
+const stripThousandSeparators = (value: string): string => {
+  const s = value.trim();
+  if (!s) return "";
+
+  const hasDot = s.includes(".");
+  const hasComma = s.includes(",");
+
+  if (hasDot && hasComma) {
+    // "." là phân cách nghìn, "," là thập phân
+    return s.replace(/\./g, "").replace(",", ".");
+  }
+  if (hasComma) {
+    return s.replace(/,/g, ".");
+  }
+  if (hasDot) {
+    const parts = s.split(".");
+    const isThousandGrouping =
+      parts.length > 1 &&
+      parts[0] !== "" &&
+      Number(parts[0]) !== 0 &&
+      parts.slice(1).every((p) => p.length === 3);
+    return isThousandGrouping ? parts.join("") : s;
+  }
+  return s;
 };
 
 export const FloatingInputAntd = forwardRef(({
@@ -26,8 +69,50 @@ export const FloatingInputAntd = forwardRef(({
   const [displayValue, setDisplayValue] = useState<string>("");
   const [rawValue, setRawValue] = useState<any>(props.value || "");
 
+  /*
+   * formatDisplayValue phải khai báo TRƯỚC useEffect bên dưới vì effect gọi
+   * tới nó. Dùng useCallback để tham chiếu ổn định giữa các lần render, tránh
+   * effect chạy lại ngoài ý muốn khi props formatter/valueType đổi.
+   */
+  const formatDisplayValue = useCallback(
+    (value: any): string => {
+      if (value === "" || value === null || value === undefined) {
+        return "";
+      }
+
+      const stringValue = value.toString();
+
+      // Nếu có custom formatter, dùng nó
+      if (formatter) {
+        return formatter(stringValue);
+      }
+
+      // Nếu là số và không có formatter, dùng format mặc định
+      if (valueType !== "string") {
+        return formatVietnameseNumber(stringValue);
+      }
+
+      return stringValue;
+    },
+    [formatter, valueType]
+  );
+
+  // Cập nhật giá trị hiển thị
+  const updateDisplayValue = useCallback(
+    (value: any) => {
+      setDisplayValue(formatDisplayValue(value));
+    },
+    [formatDisplayValue]
+  );
+
   // Theo dõi props.value thay đổi
   useEffect(() => {
+    /*
+     * Đồng bộ giá trị hiển thị khi parent đổi props.value (form.setFieldsValue).
+     * Ba state rawValue/displayValue/hasValue là dữ liệu hiển thị có format nên
+     * không suy ra thuần từ props được, buộc phải setState trong effect.
+     */
+    /* eslint-disable react-hooks/set-state-in-effect */
     if (props.value !== undefined && props.value !== rawValue) {
       setRawValue(props.value);
       updateDisplayValue(props.value);
@@ -37,28 +122,8 @@ export const FloatingInputAntd = forwardRef(({
       setHasValue(!!props.value || props.value === 0);
       updateDisplayValue(props.value);
     }
-  }, [props.value]);
-
-  // Hàm format giá trị để hiển thị
-  const formatDisplayValue = (value: any): string => {
-    if (value === "" || value === null || value === undefined) {
-      return "";
-    }
-
-    let stringValue = value.toString();
-
-    // Nếu có custom formatter, dùng nó
-    if (formatter) {
-      return formatter(stringValue);
-    }
-
-    // Nếu là số và không có formatter, dùng format mặc định
-    if (valueType !== "string") {
-      return formatVietnameseNumber(stringValue);
-    }
-
-    return stringValue;
-  };
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [props.value, rawValue, updateDisplayValue]);
 
   // Hàm parse giá trị từ chuỗi nhập
   const parseInputValue = (value: string): any => {
@@ -70,8 +135,8 @@ export const FloatingInputAntd = forwardRef(({
     if (parser) {
       parsedValue = parser(value);
     } else if (valueType !== "string") {
-      // Loại bỏ dấu phân cách
-      parsedValue = value.replace(/\./g, '');
+      // Bỏ dấu phân cách nghìn nhưng GIỮ dấu thập phân
+      parsedValue = stripThousandSeparators(value);
     }
 
     return convertValue(parsedValue);
@@ -103,11 +168,6 @@ export const FloatingInputAntd = forwardRef(({
   };
 
   // Cập nhật giá trị hiển thị
-  const updateDisplayValue = (value: any) => {
-    const formatted = formatDisplayValue(value);
-    setDisplayValue(formatted);
-  };
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputValue = e.target.value;
 
@@ -146,8 +206,7 @@ export const FloatingInputAntd = forwardRef(({
 
     // Khi focus, hiển thị giá trị thô (không format)
     if (rawValue !== null && rawValue !== undefined) {
-      const stringValue = rawValue.toString().replace(/\./g, '');
-      setDisplayValue(stringValue);
+      setDisplayValue(toRawString(rawValue));
     }
 
     onFocus?.(e);

@@ -343,7 +343,7 @@ function ImportReceiptContent() {
       >
         <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-blue-50 rounded-lg border border-blue-100">
           <span className="text-sm text-gray-700">
-            <strong>Lưu ý:</strong> Nếu không chỉnh sửa gì, hãy nhấn <strong>"Lưu phiếu gốc"</strong>.
+            <strong>Lưu ý:</strong> Nếu không chỉnh sửa gì, hãy nhấn <strong>&quot;Lưu phiếu gốc&quot;</strong>.
             Nếu bạn đã chỉnh sửa phiếu, vui lòng tải lên tệp mới.
           </span>
           <Upload

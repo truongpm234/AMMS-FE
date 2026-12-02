@@ -25,7 +25,7 @@ export default function Footer() {
           </ul>
         </div> */}
         <hr className=" border-default sm:mx-auto lg:my-2" />
-        <span className="block text-sm text-body sm:text-center">© 2026 <a href="/" className="hover:underline">Đại Phúc Hải™</a>. All Rights Reserved.</span>
+        <span className="block text-sm text-body sm:text-center">© 2026 <Link href="/" className="hover:underline">Đại Phúc Hải™</Link>. All Rights Reserved.</span>
       </div>
     </footer>
 

@@ -157,17 +157,33 @@ export function canProcessRun(
   code: string,
   tasks: Array<{ process_code?: string; process_name?: string; status?: string; seq_num?: number }>
 ): { allowed: boolean; reason?: string } {
-  const idx = PROCESS_ORDER.indexOf(code as ProcessCode);
-  if (idx <= 0) return { allowed: true }; // RALO là bước đầu
+  // So khớp không phân biệt hoa/thường: BE có chỗ trả "cat", có chỗ trả "CAT"
+  const normalized = String(code ?? "").trim().toUpperCase();
+  const idx = PROCESS_ORDER.indexOf(normalized as ProcessCode);
+
+  /*
+   * Mã không thuộc 9 công đoạn -> CHẶN.
+   * Trước đây dùng `if (idx <= 0) return { allowed: true }` nên mã lạ (ví dụ
+   * "XYZ" hoặc chuỗi rỗng) có idx = -1 cũng được coi như bước đầu và cho phép
+   * chạy, phá vỡ ràng buộc thứ tự công đoạn.
+   */
+  if (idx < 0) {
+    return {
+      allowed: false,
+      reason: `Công đoạn "${code}" không thuộc quy trình 9 bước (${PROCESS_ORDER.join(" → ")}).`,
+    };
+  }
+
+  if (idx === 0) return { allowed: true }; // RALO là bước đầu
 
   const prevCode = PROCESS_ORDER[idx - 1];
   const prevTask = tasks.find(
     (t) =>
-      String(t.process_code ?? t.process_name ?? "").toUpperCase() === prevCode
+      String(t.process_code ?? t.process_name ?? "").trim().toUpperCase() === prevCode
   );
 
   if (!prevTask) return { allowed: true }; // không có task trước => BE không chặn
-  const done = String(prevTask.status ?? "").toLowerCase() === "finished";
+  const done = String(prevTask.status ?? "").trim().toLowerCase() === "finished";
   return done
     ? { allowed: true }
     : {

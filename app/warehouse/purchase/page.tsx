@@ -164,18 +164,30 @@ export default function PurchaseManagement() {
   const [displayMaterials, setDisplayMaterials] = useState<any[]>([]);
   const [isDataInitialized, setIsDataInitialized] = useState(false);
 
-  // Sync missing_materials to displayMaterials
+  /*
+   * Danh sách hiển thị khởi tạo từ missing_materials (một lần cho mỗi tập dữ
+   * liệu, sau đó người dùng sửa quantity/tách dòng nên phải giữ trong state).
+   *
+   * ui_id dùng chỉ số thay vì Date.now(): gọi Date.now() trong effect tạo ra
+   * giá trị khác nhau mỗi lần chạy và khiến key React đổi, làm mất focus ô
+   * nhập đang sửa. submitKey gộp material_id + index nên vẫn duy nhất.
+   */
   useEffect(() => {
     if (missing_materials && missing_materials.length > 0 && !isDataInitialized) {
-      // Initialize with unique IDs
+      /*
+       * Khởi tạo state hiển thị từ dữ liệu server (không suy ra thuần từ props
+       * được vì người dùng sẽ sửa quantity/tách dòng sau đó).
+       */
+      /* eslint-disable react-hooks/set-state-in-effect */
       const initialized = missing_materials.map((m: any, index: number) => ({
         ...m,
-        ui_id: `${m.material_id}-${Date.now()}-${index}`, // Simple unique ID
-        quantity: m.needed, // Initialize quantity
-        originalNeeded: m.needed // Track original if needed for logic, though splitting changes this context
+        ui_id: `${m.material_id}-${index}`,
+        quantity: m.needed,
+        originalNeeded: m.needed
       }));
       setDisplayMaterials(initialized);
       setIsDataInitialized(true);
+      /* eslint-enable react-hooks/set-state-in-effect */
     }
   }, [missing_materials, isDataInitialized]);
 

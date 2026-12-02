@@ -113,7 +113,7 @@ export const useEstimationConfig = (): UseEstimationConfig => {
         }
       }
 
-      let costsMap: ProcessCosts = {};
+      const costsMap: ProcessCosts = {};
       if (baseConfig?.processCosts?.by_process) {
         const byProcess = baseConfig.processCosts.by_process;
         Object.keys(byProcess).forEach(code => {
@@ -143,6 +143,11 @@ export const useEstimationConfig = (): UseEstimationConfig => {
   }, []);
 
   useEffect(() => {
+    /*
+     * Nạp cấu hình từ API khi hook mount. fetchConfig tự quản lý loading/error
+     * nên buộc phải setState trong effect; không thể gọi trong render.
+     */
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchConfig();
   }, [fetchConfig]);
 

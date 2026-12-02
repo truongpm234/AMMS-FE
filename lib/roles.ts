@@ -208,25 +208,46 @@ export function getDashboardForRole(roleId: unknown): string {
   return ROLE_DASHBOARDS[normalizeRoleId(roleId)] ?? "/";
 }
 
-/** Path này có thuộc khu vực quản trị không? */
+/** Path này có thuộc khu vực quản trị không? (khớp theo ranh giới segment) */
 export function isManagementPath(pathname: string): boolean {
-  return MANAGEMENT_ROUTE_PREFIXES.some((p) => pathname.startsWith(p));
+  return MANAGEMENT_ROUTE_PREFIXES.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`)
+  );
 }
 
-/** Path này có phải route public không? (trùng khớp chính xác cho "/") */
+/**
+ * Path này có phải route public không?
+ *
+ * Khớp theo RANH GIỚI SEGMENT: "/order" khớp "/order" và "/order/123" nhưng
+ * KHÔNG khớp "/order-history". Trước đây dùng `pathname.startsWith(route)`
+ * trần nên mọi route có tiền tố trùng (vd "/loginfoo", "/paymentadmin",
+ * "/products-x") đều bị coi là public -> không cần đăng nhập là vào được.
+ */
 export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_ROUTE_PREFIXES.some((route) =>
-    route === "/" ? pathname === "/" : pathname.startsWith(route)
+  if (pathname === "/") return PUBLIC_ROUTE_PREFIXES.includes("/");
+  return PUBLIC_ROUTE_PREFIXES.some(
+    (route) =>
+      route !== "/" &&
+      (pathname === route || pathname.startsWith(`${route}/`))
   );
 }
 
 /**
  * Role có được vào `pathname` không?
  * Trả `null` nếu không có luật chặn riêng (=> cho qua).
+ *
+ * Khớp theo ranh giới segment để "/staff" không khớp "/staffX".
+ * Ưu tiên tiền tố DÀI NHẤT trước để sau này thêm luật con
+ * (vd "/manager/report" riêng) vẫn ghi đè được luật cha "/manager".
  */
 export function requiredRoleForPath(pathname: string): number | null {
-  for (const [prefix, roleId] of Object.entries(ROUTE_ROLE_GUARDS)) {
-    if (pathname.startsWith(prefix)) return roleId;
+  const prefixes = Object.keys(ROUTE_ROLE_GUARDS).sort(
+    (a, b) => b.length - a.length
+  );
+  for (const prefix of prefixes) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      return ROUTE_ROLE_GUARDS[prefix];
+    }
   }
   return null;
 }

@@ -72,10 +72,20 @@ export default function ProductionTrackingPage() {
       );
     }
 
+    /*
+     * Sắp xếp: mẻ đang sản xuất lên đầu, còn lại mới nhất trước.
+     * Không dùng Date.now() làm giá trị dự phòng vì hàm này được gọi trong
+     * useMemo (thuộc pha render) — kết quả sẽ không tất định. Bản ghi thiếu
+     * created_at coi như mốc 0 nên luôn nằm cuối, thứ tự vẫn ổn định.
+     */
+    const toTime = (v?: string | null) => {
+      const t = v ? new Date(v).getTime() : 0;
+      return Number.isFinite(t) ? t : 0;
+    };
     list.sort((a: any, b: any) => {
       if (a.status === "InProcessing" && b.status !== "InProcessing") return -1;
       if (a.status !== "InProcessing" && b.status === "InProcessing") return 1;
-      return new Date(b.created_at || Date.now()).getTime() - new Date(a.created_at || Date.now()).getTime();
+      return toTime(b.created_at) - toTime(a.created_at);
     });
 
     return list;

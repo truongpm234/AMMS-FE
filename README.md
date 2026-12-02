@@ -85,11 +85,72 @@ Tóm tắt các nhóm:
 ### 3.3 Khởi động
 
 ```bash
-npm run dev       # http://localhost:3000
-npm run build     # build production
-npm start         # chạy bản build
-npm run lint      # eslint
+npm run dev        # http://localhost:3000
+npm run build      # build production
+npm start          # chạy bản build
+npm run lint       # eslint
+npm run typecheck  # tsc --noEmit
+npm run test       # chạy bộ test trong __tests__/
 ```
+
+### 3.4 Test tự động
+
+Repo dùng **`node:test` có sẵn của Node** — không cần cài jest/vitest.
+
+```bash
+npm run test                      # chạy tất cả (110 test)
+npm run test -- statuses          # chỉ chạy file có tên khớp
+KEEP_TEST_BUILD=1 npm run test    # giữ bundle lại để debug
+```
+
+`scripts/run-tests.mjs` bundle từng file test bằng **esbuild** (đã có trong
+`node_modules`) để resolve alias `@/...` và cú pháp TypeScript, rồi chạy bằng
+`node --test`. Output tạm ở `.test-build/` (đã gitignore).
+
+Phạm vi hiện tại — module **logic thuần**, test được mà không cần BE:
+
+| File test | Module | Nội dung |
+|---|---|---|
+| `pagination.test.mjs` | `lib/pagination.ts` | 3 nhóm phân trang của BE (A/B/C), container lồng, giá trị biên |
+| `roles.test.mjs` | `lib/roles.ts` | RBAC, route guard, prefix collision, dashboard theo role |
+| `statuses.test.mjs` | `lib/statuses.ts` | nhãn/màu status, luật thứ tự 9 công đoạn |
+| `estimation.test.mjs` | `lib/estimationUtils.ts` | NUp, số tờ, chi phí giấy/mực/khuôn, thời gian SX, phí gấp |
+| `httpAxios.test.mjs` | `lib/httpAxios.ts` | trích message lỗi ProblemDetails, lọc lỗi kỹ thuật |
+| `productionReport.test.mjs` | `utils/productionReport.ts` | validate & dựng payload báo cáo QR công đoạn |
+| `format.test.mjs` | `utils/format.ts` | format số VN (nguyên + thập phân), ngày |
+| `vietnamHolidays.test.mjs` | `utils/vietnamHolidays.ts` | ngày lễ VN, Tết, Giỗ tổ |
+
+> Các luồng cần BE sống (đặt cọc PayOS, duyệt báo giá, xuất kho, SignalR)
+> **chưa** có test tự động — phải test tay với BE đang chạy.
+
+---
+
+### 3.5 Lỗi đã sửa (rà soát 2026-11-27)
+
+Các lỗi phát hiện khi rà toàn bộ logic thuần + lint. Mỗi lỗi có test hồi quy
+đi kèm trong `__tests__/`.
+
+| # | File | Lỗi | Hậu quả thực tế |
+|---|---|---|---|
+| 1 | `lib/pagination.ts` | `typeof data === "object"` khiến **mảng** cũng bị coi là container | Envelope phẳng `{page,pageSize,total,…}` mất hết metadata: **mọi bảng phân trang luôn hiện trang 1, không chuyển trang được** |
+| 2 | `utils/format.ts` + `components/Input/FloatingInput.tsx` | Xoá **toàn bộ** dấu `.` trước `parseFloat` | `0.018 → "18"` (**sai 1000 lần** ở định mức mực), `1.5 → "15"`, `1234.56 → "123.456"`. Bug ở **cả chiều hiển thị và chiều user nhập** |
+| 3 | `lib/roles.ts` | `startsWith(prefix)` không kiểm tra ranh giới segment | `/loginfoo`, `/paymentadmin`, `/order-history` bị coi là **public → vào được không cần đăng nhập** |
+| 4 | `lib/statuses.ts` | `if (idx <= 0) return {allowed:true}` | Mã công đoạn **không tồn tại** (`"XYZ"`, `""`) được phép chạy, phá vỡ ràng buộc thứ tự 9 công đoạn |
+| 5 | `utils/productionReport.ts` | Validate số lượng đạt bọc trong `if (qtyInputValue !== "")` | Để trống ô số lượng → **bỏ qua toàn bộ validate**, gửi báo cáo QR với `qty_good = 0` |
+| 6 | `utils/vietnamHolidays.ts` | Bảng Tết/Giỗ tổ chỉ tới 2026 | Từ **2027** mất Tết + Giỗ tổ → ngày giao hàng rơi vào dịp nghỉ. Đã bổ sung 2027–2028 + `console.warn` |
+| 7 | `lib/httpAxios.ts` | Chỉ lọc message bắt đầu bằng "Request failed" | User thấy lỗi kỹ thuật kiểu `"x is not a function"` (**47 call site** dùng `getErrorMessage`) |
+| 8 | `context/CustomerContext.tsx` | Mutate trực tiếp mảng `addresses` trong state | React không phát hiện thay đổi → **UI không cập nhật** khi thêm/sửa/xoá/đặt mặc định địa chỉ |
+| 9 | `app/manager/production-method/page.tsx` | Effect ghi đè `method` mỗi lần `statusData` refetch | Lựa chọn thủ công của manager **bị reset** về gợi ý của GM |
+| 10 | `app/payment-cancel`, `(overview)/reject-deal/confirm` | `Math.random()` trong JSX | Mỗi lần re-render **particle nhảy loạn**, lệch giữa server và client |
+| 11 | `app/general-manager/production-approval` | `OptionBadge` khai báo trong thân component | Mỗi render tạo component MỚI → React **unmount/remount**, mất state con |
+| 12 | `components/Input/FloatingDatePicker.tsx` | `hasValue` lưu state rồi đồng bộ bằng effect | Derived state dư thừa, lệch pha khi `form.setFieldsValue` |
+| 13 | `app/warehouse/purchase/page.tsx` | `Date.now()` trong effect tạo key | Key đổi mỗi lần chạy → **mất focus ô nhập** đang sửa |
+| 14 | `app/consultant/production-tracking` | `Date.now()` trong comparator `sort` | Thứ tự sắp xếp **không tất định** giữa các lần render |
+| 15 | `app/(overview)/order-detail/[id]` | `@ts-ignore` che lỗi kiểu | Đã thay bằng narrowing tường minh (bắt được lỗi thật về sau) |
+
+Kết quả sau khi sửa: `tsc --noEmit` **0 error**, `eslint` **0 error**
+(483 warning `no-unused-vars`/`no-img-element`/`exhaustive-deps` là pre-existing),
+`next build` **thành công**, `npm run test` **110/110 pass**.
 
 ---
 

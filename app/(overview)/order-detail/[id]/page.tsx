@@ -70,10 +70,15 @@ export default function OrderDetailPage() {
       setLoading(true);
       try {
         const response = await orderApi.getDetail(orderId);
-        // Kiểm tra structure response, tùy thuộc vào interceptor
-        const data = response.data || response;
-        // @ts-ignore - Handle potential wrapper mismatch
-        setOrder(data.payload || data);
+        /*
+         * httpAxios đã unwrap lớp envelope: getDetail khai báo trả
+         * OrderDetailResponse. Một số endpoint cũ vẫn bọc thêm payload nên
+         * đọc phòng thủ bằng cách kiểm tra kiểu thay vì @ts-ignore.
+         */
+        const payload = response as unknown as {
+          payload?: OrderDetailResponse;
+        };
+        setOrder(payload.payload ?? response);
 
       } catch (error) {
         console.error("Error fetching order detail:", error);

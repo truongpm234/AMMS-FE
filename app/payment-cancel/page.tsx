@@ -3,15 +3,42 @@
 import { CloseCircleOutlined, HomeOutlined } from '@ant-design/icons'
 import { Button, Typography } from 'antd'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 const { Title, Text } = Typography
 
+/*
+ * Particle trang trí nền. Tính một lần khi mount (useMemo) thay vì gọi
+ * Math.random() trong JSX — nếu tính trong render thì mỗi lần re-render
+ * vị trí particle nhảy loạn, đồng thời lệch giữa server và client.
+ */
+const PARTICLE_COUNT = 15
+
+type Particle = {
+  left: string
+  top: string
+  animationDelay: string
+  animationDuration: string
+  fontSize: string
+}
+
+function createParticles(count: number): Particle[] {
+  return Array.from({ length: count }, () => ({
+    left: `${10 + Math.random() * 80}%`,
+    top: `${10 + Math.random() * 80}%`,
+    animationDelay: `${Math.random() * 3}s`,
+    animationDuration: `${4 + Math.random() * 2}s`,
+    fontSize: `${12 + Math.random() * 16}px`,
+  }))
+}
+
 export default function PaymentCancelPage() {
   const [showContent, setShowContent] = useState(false)
+  const particles = useMemo(() => createParticles(PARTICLE_COUNT), [])
 
   useEffect(() => {
-    setTimeout(() => setShowContent(true), 200)
+    const timer = setTimeout(() => setShowContent(true), 200)
+    return () => clearTimeout(timer)
   }, [])
 
   return (
@@ -25,16 +52,16 @@ export default function PaymentCancelPage() {
 
       {/* Floating X particles */}
       <div className="absolute inset-0 pointer-events-none">
-        {[...Array(15)].map((_, i) => (
+        {particles.map((p, i) => (
           <div
             key={i}
             className="absolute animate-float text-red-300 opacity-40"
             style={{
-              left: `${10 + Math.random() * 80}%`,
-              top: `${10 + Math.random() * 80}%`,
-              animationDelay: `${Math.random() * 3}s`,
-              animationDuration: `${4 + Math.random() * 2}s`,
-              fontSize: `${12 + Math.random() * 16}px`,
+              left: p.left,
+              top: p.top,
+              animationDelay: p.animationDelay,
+              animationDuration: p.animationDuration,
+              fontSize: p.fontSize,
             }}
           >
             ✕

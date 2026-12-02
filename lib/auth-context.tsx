@@ -26,16 +26,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Kiểm tra token trong localStorage khi component mount
+    /*
+     * Đọc token/user từ localStorage khi mount. Đây là đồng bộ với hệ thống
+     * ngoài (browser storage) — đúng trường hợp useEffect được dùng, không thể
+     * chuyển sang giá trị khởi tạo useState vì localStorage không tồn tại lúc
+     * server render (Next.js SSR sẽ lỗi ReferenceError).
+     */
+    /* eslint-disable react-hooks/set-state-in-effect */
     const storedToken = localStorage.getItem('token');
     const storedUser = localStorage.getItem('user');
-    
+
     if (storedToken && storedUser) {
       setToken(storedToken);
       setUser(JSON.parse(storedUser));
     }
-    
+
     setIsLoading(false);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   const login = (newToken: string, userData: User) => {

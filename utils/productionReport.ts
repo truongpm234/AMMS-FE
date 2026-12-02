@@ -333,14 +333,20 @@ export function validateQrReport(params: ValidateQrReportParams): string | null 
     }
   }
 
-  if (qtyInputValue !== "") {
-    const goodVal = resolveFinalQtyGood(qtyInputValue, qrPrepare?.suggested_qty);
-    if (goodVal <= 0) {
-      return "Số lượng đạt phải lớn hơn 0";
-    }
-    if (goodVal > maxQtyGood) {
-      return `Số lượng đạt phải từ 0 đến ${maxQtyGood.toLocaleString("vi-VN")}`;
-    }
+  /*
+   * Kiểm tra số lượng đạt LUÔN chạy, kể cả khi ô nhập đang trống.
+   *
+   * LỖI ĐÃ SỬA: trước đây bọc trong `if (qtyInputValue !== "")` nên khi để
+   * trống thì bỏ qua toàn bộ kiểm tra. Nếu BE không trả suggested_qty (hoặc
+   * trả 0) thì resolveFinalQtyGood trả về 0 và báo cáo QR được gửi với
+   * qty_good = 0 — BE nhận một báo cáo sản lượng bằng 0.
+   */
+  const goodVal = resolveFinalQtyGood(qtyInputValue, qrPrepare?.suggested_qty);
+  if (goodVal <= 0) {
+    return "Số lượng đạt phải lớn hơn 0";
+  }
+  if (goodVal > maxQtyGood) {
+    return `Số lượng đạt phải từ 0 đến ${maxQtyGood.toLocaleString("vi-VN")}`;
   }
 
   return null;

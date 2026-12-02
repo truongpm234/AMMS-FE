@@ -103,11 +103,37 @@ export function normalizePaged<T = unknown>(
 
   const o = res as Record<string, any>;
 
-  // Container có thể bị lồng 1 cấp: { data: { Page, Data } } / { data: [...] }
-  const inner =
-    o.Data === undefined && o.data !== undefined && o.data !== null && typeof o.data === "object"
-      ? o.data
-      : o;
+  /*
+   * Hai shape BE dùng:
+   *   (1) envelope phẳng: { page, pageSize, total, data: [...] }
+   *   (2) lồng 1 cấp:     { data: { Page, PageSize, Total, Data: [...] } }
+   *
+   * Chỉ coi `data` là container khi nó là object KHÔNG phải mảng VÀ thực sự
+   * chứa metadata phân trang hoặc một mảng con. Trước đây điều kiện chỉ là
+   * `typeof o.data === "object"` nên mảng cũng lọt vào (typeof [] === "object"),
+   * làm mất toàn bộ page/pageSize/total/totalPages/hasNext ở cấp ngoài: bảng
+   * luôn hiện trang 1, không có "Trang x/y" và không chuyển trang được.
+   *
+   * Kiểm tra thêm "có metadata / có mảng con" để trường hợp `data` là một
+   * record đơn lẻ ({ data: { id, name } }) vẫn đọc metadata ở cấp ngoài.
+   */
+  const dataObj = o.Data === undefined && o.data;
+  const dataIsContainer =
+    !!dataObj &&
+    typeof dataObj === "object" &&
+    !Array.isArray(dataObj) &&
+    ((dataObj.Data !== undefined ||
+      dataObj.data !== undefined ||
+      dataObj.items !== undefined ||
+      dataObj.Total !== undefined ||
+      dataObj.total !== undefined ||
+      dataObj.totalCount !== undefined ||
+      dataObj.Page !== undefined ||
+      dataObj.page !== undefined ||
+      dataObj.HasNext !== undefined ||
+      dataObj.hasNext !== undefined) as boolean);
+
+  const inner: Record<string, any> = dataIsContainer ? dataObj : o;
 
   const items: T[] = Array.isArray(inner)
     ? (inner as T[])

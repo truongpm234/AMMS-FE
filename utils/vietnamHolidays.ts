@@ -6,13 +6,21 @@ export interface Holiday {
   type: "solar" | "lunar";
 }
 
-// Tính Tết Âm lịch (simplified)
+/*
+ * Ngày Mùng 1 Tết + 2 ngày kế tiếp (gói nghỉ 3 ngày), ghi cứng theo lịch âm
+ * đã công bố vì không suy ra được bằng công thức đơn giản.
+ *
+ * Khi cần tính lịch sản xuất cho năm mới, PHẢI bổ sung năm đó vào đây. Nếu
+ * thiếu, getVietnamHolidays sẽ bỏ sót Tết và ngày giao hàng bị tính rơi vào
+ * dịp nghỉ (xem cảnh báo trong getVietnamHolidays).
+ */
 const getTetDates = (year: number): string[] => {
-  // Đây là giá trị approximate, cần tính chính xác theo âm lịch
   const tetDates: Record<number, string[]> = {
     2024: ["2024-02-10", "2024-02-11", "2024-02-12"],
     2025: ["2025-01-29", "2025-01-30", "2025-01-31"],
     2026: ["2026-02-17", "2026-02-18", "2026-02-19"],
+    2027: ["2027-02-06", "2027-02-07", "2027-02-08"],
+    2028: ["2028-01-26", "2028-01-27", "2028-01-28"],
   };
 
   return tetDates[year] || [];
@@ -24,10 +32,15 @@ const getHungKingsDate = (year: number): string => {
     2024: "2024-04-18",
     2025: "2025-04-07",
     2026: "2026-04-26",
+    2027: "2027-04-16",
+    2028: "2028-04-04",
   };
 
   return hungKingsDates[year] || "";
 };
+
+/** Năm cuối cùng đã có dữ liệu Tết + Giỗ tổ. */
+export const LAST_SUPPORTED_HOLIDAY_YEAR = 2028;
 
 // Lấy tất cả ngày lễ Việt Nam trong năm
 export const getVietnamHolidays = (year: number): Holiday[] => {
@@ -67,6 +80,18 @@ export const getVietnamHolidays = (year: number): Holiday[] => {
       name: "Giỗ tổ Hùng Vương",
       type: "lunar",
     });
+  }
+
+  /*
+   * Cảnh báo khi năm chưa có dữ liệu Tết/Giỗ tổ: kết quả chỉ còn 4 ngày lễ
+   * dương lịch. Trước đây trường hợp này im lặng, khiến lịch sản xuất coi Tết
+   * là ngày làm việc bình thường.
+   */
+  if (year > LAST_SUPPORTED_HOLIDAY_YEAR) {
+    console.warn(
+      `[vietnamHolidays] Năm ${year} chưa có dữ liệu Tết/Giỗ tổ (hỗ trợ tới ${LAST_SUPPORTED_HOLIDAY_YEAR}). ` +
+        `Bổ sung vào getTetDates()/getHungKingsDate() để tính đúng lịch nghỉ.`
+    );
   }
 
   return holidays;

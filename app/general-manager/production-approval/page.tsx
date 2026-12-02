@@ -81,6 +81,73 @@ const formatDate = (dateString: string) => {
   });
 };
 
+/*
+ * Badge chọn phương án sản xuất (NVL / SUB / BOTH).
+ * Khai ở module scope: nếu khai trong thân ProductionApprovalContent thì mỗi
+ * lần component render sẽ tạo một component MỚI, React coi là khác kiểu nên
+ * unmount/remount toàn bộ cây con và mất state bên trong.
+ */
+function OptionBadge({
+  available,
+  selected,
+  label,
+  desc,
+  cost,
+  subQty,
+  onClick,
+}: {
+  available: boolean;
+  selected: boolean;
+  label: string;
+  desc: string;
+  cost?: number;
+  subQty?: number;
+  onClick?: () => void;
+}) {
+  return (
+    <div
+      onClick={available ? onClick : undefined}
+      className={`flex items-start gap-3 p-3 rounded-lg border transition-all duration-200 ${available
+        ? selected
+          ? "border-amber-500 bg-amber-50/70 ring-2 ring-amber-400/30 cursor-pointer scale-[1.01] shadow-sm"
+          : "border-gray-200 bg-white hover:border-amber-400 hover:bg-amber-50/10 cursor-pointer"
+        : "border-gray-150 bg-gray-50 opacity-45 cursor-not-allowed"
+        }`}
+    >
+      <span
+        className={`mt-0.5 text-lg transition-colors ${available ? (selected ? "text-amber-600 font-bold" : "text-gray-400") : "text-gray-300"
+          }`}
+      >
+        {selected ? <CheckCircleOutlined /> : <InfoCircleOutlined />}
+      </span>
+      <div className="flex-1">
+        <div
+          className={`font-bold transition-colors ${available ? (selected ? "text-amber-800" : "text-gray-700") : "text-gray-400"
+            }`}
+        >
+          {label}
+        </div>
+        <div className="text-sm text-gray-500 mt-0.5 mb-1">{desc}</div>
+        {available && cost !== undefined && (
+          <div className="text-sm text-gray-700">
+            Chi phí: <span className="font-semibold text-amber-600">{cost.toLocaleString("vi-VN")} đ</span>
+          </div>
+        )}
+        {available && subQty !== undefined && (
+          <div className="text-sm text-gray-700">
+            SL có sẵn: <span className="font-semibold text-blue-600">{subQty.toLocaleString("vi-VN")}</span>
+          </div>
+        )}
+        {available && selected && (
+          <span className="inline-block mt-2 text-xs font-semibold px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full">
+            Đề xuất được chọn
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ProductionApprovalContent({ mode = "pending" }: { mode?: "pending" | "waiting_manager" | "approved" }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -326,72 +393,18 @@ function ProductionApprovalContent({ mode = "pending" }: { mode?: "pending" | "w
   ];
 
   useEffect(() => {
+    /*
+     * Mở sẵn modal khi điều hướng tới kèm ?orderId= (deep link từ trang khác).
+     * searchParams chỉ đọc được sau khi mount nên phải setState trong effect.
+     */
+    /* eslint-disable react-hooks/set-state-in-effect */
     const orderId = searchParams.get("orderId");
     if (orderId) {
       setSelectedOrderId(Number(orderId));
       setIsModalVisible(true);
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [searchParams]);
-
-  /* ── Option badges ─────────────────────────────────────────────────────────── */
-  const OptionBadge = ({
-    available,
-    selected,
-    label,
-    desc,
-    cost,
-    subQty,
-    onClick,
-  }: {
-    available: boolean;
-    selected: boolean;
-    label: string;
-    desc: string;
-    cost?: number;
-    subQty?: number;
-    onClick?: () => void;
-  }) => (
-    <div
-      onClick={available ? onClick : undefined}
-      className={`flex items-start gap-3 p-3 rounded-lg border transition-all duration-200 ${available
-        ? selected
-          ? "border-amber-500 bg-amber-50/70 ring-2 ring-amber-400/30 cursor-pointer scale-[1.01] shadow-sm"
-          : "border-gray-200 bg-white hover:border-amber-400 hover:bg-amber-50/10 cursor-pointer"
-        : "border-gray-150 bg-gray-50 opacity-45 cursor-not-allowed"
-        }`}
-    >
-      <span
-        className={`mt-0.5 text-lg transition-colors ${available ? (selected ? "text-amber-600 font-bold" : "text-gray-400") : "text-gray-300"
-          }`}
-      >
-        {selected ? <CheckCircleOutlined /> : <InfoCircleOutlined />}
-      </span>
-      <div className="flex-1">
-        <div
-          className={`font-bold transition-colors ${available ? (selected ? "text-amber-800" : "text-gray-700") : "text-gray-400"
-            }`}
-        >
-          {label}
-        </div>
-        <div className="text-sm text-gray-500 mt-0.5 mb-1">{desc}</div>
-        {available && cost !== undefined && (
-          <div className="text-sm text-gray-700">
-            Chi phí: <span className="font-semibold text-amber-600">{cost.toLocaleString("vi-VN")} đ</span>
-          </div>
-        )}
-        {available && subQty !== undefined && (
-          <div className="text-sm text-gray-700">
-            SL có sẵn: <span className="font-semibold text-blue-600">{subQty.toLocaleString("vi-VN")}</span>
-          </div>
-        )}
-        {available && selected && (
-          <span className="inline-block mt-2 text-xs font-semibold px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full">
-            Đề xuất được chọn
-          </span>
-        )}
-      </div>
-    </div>
-  );
 
   /* ── Material table columns ────────────────────────────────────────────────── */
   const materialColumns = [

@@ -526,9 +526,8 @@ export default function CustomerProfilePage() {
                     ) : (
                       <div className='space-y-2'>
                         {customer.addresses.map((addr) => (
-                          <div className=''>
+                          <div key={addr.id}>
                             <Card
-                              key={addr.id}
                               size='small'
                               className={`${addr.isDefault ? 'border-blue-400 bg-blue-50' : ''} `}
                             >

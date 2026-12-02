@@ -1,5 +1,5 @@
 import { DatePicker, DatePickerProps } from 'antd';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import dayjs from 'dayjs';
 
 export interface FloatingDatePickerProps extends DatePickerProps {
@@ -9,16 +9,16 @@ export interface FloatingDatePickerProps extends DatePickerProps {
 
 export const FloatingDatePicker = ({ label, required, className, ...props }: FloatingDatePickerProps) => {
     const [isFocused, setIsFocused] = useState(false);
-    const [hasValue, setHasValue] = useState(false);
 
-    // Sync state with props.value for controlled component behavior
-    useEffect(() => {
-        if (props.value) {
-            setHasValue(true);
-        } else {
-            setHasValue(false);
-        }
-    }, [props.value]);
+    /*
+     * hasValue suy ra trực tiếp từ props.value thay vì giữ state rồi đồng bộ
+     * trong useEffect. Đây là giá trị "derived state": nếu lưu vào state thì
+     * phải render thêm một vòng mới mỗi khi props.value đổi, và dễ lệch pha
+     * khi giá trị được set từ bên ngoài bằng form.setFieldsValue.
+     */
+    const hasValue = dayjs.isDayjs(props.value)
+        ? props.value.isValid()
+        : Boolean(props.value);
 
     return (
         <div className="relative">
@@ -45,7 +45,6 @@ export const FloatingDatePicker = ({ label, required, className, ...props }: Flo
                     props.onBlur?.(e, info);
                 }}
                 onChange={(date, dateString) => {
-                    setHasValue(!!date);
                     props.onChange?.(date, dateString);
                 }}
             />

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { getErrorMessage } from "@/lib/httpAxios";
 import { Table, Input, Tag, Modal, Spin, message, Radio, Select, Alert } from "antd";
@@ -70,8 +70,20 @@ function ProductionMethodContent() {
 
   const gmRecommendedMethod = statusData?.gm_proposed_method || statusData?.proposed_production_method || statusData?.production_method || null;
 
+  /*
+   * Đánh dấu manager đã tự chọn phương án chưa. Dùng ref thay vì state vì chỉ
+   * cần đọc trong effect, không cần render lại khi đổi.
+   */
+  const methodTouchedRef = useRef(false);
+
   useEffect(() => {
-    if (gmRecommendedMethod) {
+    /*
+     * Chỉ áp phương án GM đề xuất khi manager CHƯA tự chọn. Trước đây effect
+     * chạy lại mỗi khi statusData đổi (React Query refetch) và ghi đè lựa chọn
+     * thủ công của manager.
+     */
+    if (gmRecommendedMethod && !methodTouchedRef.current) {
+      /* eslint-disable react-hooks/set-state-in-effect */
       if (gmRecommendedMethod === "NVL" && statusData?.can_use_nvl) {
         setMethod("NVL");
       } else if (gmRecommendedMethod === "SUB" && statusData?.can_use_sub) {
@@ -79,15 +91,17 @@ function ProductionMethodContent() {
       } else if (gmRecommendedMethod === "BOTH" && statusData?.can_use_both) {
         setMethod("BOTH");
       }
+      /* eslint-enable react-hooks/set-state-in-effect */
     }
 
     if (statusData) {
       const defaultSubId = statusData.selected_sub_product_id ?? statusData.matched_sub_product?.sub_product_id ?? statusData.matched_sub_product?.id ?? null;
       if (defaultSubId && !selectedSubId) {
+        /* eslint-disable-next-line react-hooks/set-state-in-effect */
         setSelectedSubId(defaultSubId);
       }
     }
-  }, [gmRecommendedMethod, statusData]);
+  }, [gmRecommendedMethod, statusData, selectedSubId]);
 
   // ── POST production-method ───────────────────────────────────────────────────
   const approveMutation = useMutation({
@@ -163,6 +177,8 @@ function ProductionMethodContent() {
   const handleOpen = (orderId: number) => {
     setSelectedOrderId(orderId);
     setMethod("NVL");
+    // Mở đơn mới thì cho phép áp lại gợi ý của GM
+    methodTouchedRef.current = false;
     setMgrNote("");
     setIsModalVisible(true);
   };
@@ -254,11 +270,17 @@ function ProductionMethodContent() {
   ];
 
   useEffect(() => {
+    /*
+     * Mở sẵn modal khi điều hướng tới kèm ?orderId= (deep link từ trang khác).
+     * searchParams chỉ đọc được sau khi mount nên phải setState trong effect.
+     */
+    /* eslint-disable react-hooks/set-state-in-effect */
     const orderId = searchParams.get("orderId");
     if (orderId) {
       setSelectedOrderId(Number(orderId));
       setIsModalVisible(true);
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [searchParams]);
 
   /* ── Material table columns ────────────────────────────────────────────────── */
@@ -398,7 +420,11 @@ function ProductionMethodContent() {
                 </h3>
                 <Radio.Group
                   value={method}
-                  onChange={(e) => setMethod(e.target.value)}
+                  onChange={(e) => {
+                    // Manager tự chọn thì không để effect gợi ý của GM ghi đè nữa
+                    methodTouchedRef.current = true;
+                    setMethod(e.target.value);
+                  }}
                   className="w-full"
                   disabled={isOrderDisabled}
                 >

@@ -101,13 +101,40 @@ export const ERROR_CODE = {
 } as const;
 
 /**
+ * Message do JS engine/axios sinh ra — không có nghĩa với người dùng cuối.
+ * Ví dụ: "x is not a function", "Cannot read properties of undefined",
+ * "Request failed with status code 500", "Network Error",
+ * "timeout of 10000ms exceeded".
+ */
+const TECHNICAL_MESSAGE_PATTERNS: RegExp[] = [
+  /^Request failed/i,
+  /is not a function/i,
+  /Cannot read propert/i,
+  /Cannot destructure propert/i,
+  /undefined is not/i,
+  /null is not/i,
+  /^Network Error$/i,
+  /timeout of \d+ms exceeded/i,
+  /^JSON\.parse/i,
+  /Unexpected token .* in JSON/i,
+  /Failed to fetch/i,
+  /^Loading chunk/i,
+];
+
+/** Message này có phải lỗi kỹ thuật (không nên hiện cho user)? */
+function isTechnicalMessage(message: string): boolean {
+  return TECHNICAL_MESSAGE_PATTERNS.some((re) => re.test(message));
+}
+
+/**
  * Lấy message hiển thị được từ BẤT KỲ lỗi nào (HttpError, AxiosError, Error).
  *
  * Instruction.md mục 6.3 — 2 dạng lỗi cần handle:
  *   1. ProblemDetails : `{ detail, title, error_code }`   <- đa số endpoint
  *   2. `{ message }`  : `/login` (401) và vài endpoint cũ
  *
- * Ưu tiên: err.message (HttpError đã chuẩn hoá) -> detail -> title -> message.
+ * Ưu tiên: detail/title/message từ body -> err.message (nếu không phải lỗi
+ * kỹ thuật) -> fallback tiếng Việt.
  *
  * Cách dùng trong component:
  *   import { getErrorMessage } from "@/lib/httpAxios";
@@ -136,8 +163,16 @@ export function getErrorMessage(err: unknown, fallback = "Đã xảy ra lỗi, v
   const fromBody = extractErrorMessage(body, "");
   if (fromBody) return fromBody;
 
-  // HttpError của httpAxios đã có message tiếng Việt sẵn
-  if (typeof e.message === "string" && e.message.trim() && !e.message.startsWith("Request failed")) {
+  /*
+   * HttpError của httpAxios đã có message tiếng Việt sẵn. Bỏ qua message do
+   * engine sinh ra (vd "x is not a function") để không hiện lỗi kỹ thuật cho
+   * người dùng cuối.
+   */
+  if (
+    typeof e.message === "string" &&
+    e.message.trim() &&
+    !isTechnicalMessage(e.message)
+  ) {
     return e.message;
   }
 

@@ -49,3 +49,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# output tạm của bộ test (scripts/run-tests.mjs)
+.test-build

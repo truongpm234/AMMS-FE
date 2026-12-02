@@ -108,14 +108,47 @@ const SAMPLE_CUSTOMERS: Customer[] = [
   },
 ];
 
+/*
+ * Khởi tạo danh sách khách mẫu trong localStorage. Đặt ở module scope vì hàm
+ * không phụ thuộc state/props — khai bên trong component thì mỗi render tạo
+ * hàm mới, và useEffect phía trên sẽ giữ tham chiếu tới bản cũ.
+ */
+function initializeSampleCustomers() {
+  const existing = localStorage.getItem(CUSTOMERS_DB_KEY);
+  if (!existing) {
+    localStorage.setItem(CUSTOMERS_DB_KEY, JSON.stringify(SAMPLE_CUSTOMERS));
+    return;
+  }
+  try {
+    const db: Customer[] = JSON.parse(existing);
+    let updated = false;
+    SAMPLE_CUSTOMERS.forEach((sample) => {
+      if (!db.find((c) => c.phone === sample.phone)) {
+        db.push(sample);
+        updated = true;
+      }
+    });
+    if (updated) {
+      localStorage.setItem(CUSTOMERS_DB_KEY, JSON.stringify(db));
+    }
+  } catch {
+    localStorage.setItem(CUSTOMERS_DB_KEY, JSON.stringify(SAMPLE_CUSTOMERS));
+  }
+}
+
 export function CustomerProvider({ children }: { children: ReactNode }) {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Load customer from localStorage on mount
   useEffect(() => {
+    /*
+     * Đồng bộ với localStorage — chỉ chạy được phía client nên không thể đưa
+     * vào giá trị khởi tạo useState (SSR không có localStorage).
+     */
+    /* eslint-disable react-hooks/set-state-in-effect */
     initializeSampleCustomers();
-    
+
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       try {
@@ -126,31 +159,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       }
     }
     setIsLoading(false);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
-
-  // Initialize sample customers in localStorage
-  const initializeSampleCustomers = () => {
-    const existing = localStorage.getItem(CUSTOMERS_DB_KEY);
-    if (!existing) {
-      localStorage.setItem(CUSTOMERS_DB_KEY, JSON.stringify(SAMPLE_CUSTOMERS));
-    } else {
-      try {
-        const db: Customer[] = JSON.parse(existing);
-        let updated = false;
-        SAMPLE_CUSTOMERS.forEach((sample) => {
-          if (!db.find((c) => c.phone === sample.phone)) {
-            db.push(sample);
-            updated = true;
-          }
-        });
-        if (updated) {
-          localStorage.setItem(CUSTOMERS_DB_KEY, JSON.stringify(db));
-        }
-      } catch {
-        localStorage.setItem(CUSTOMERS_DB_KEY, JSON.stringify(SAMPLE_CUSTOMERS));
-      }
-    }
-  };
 
   const getCustomersDB = (): Customer[] => {
     try {
@@ -217,30 +227,45 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
     // If this is the first address or marked as default, set as default
     const currentAddresses = customer.addresses || [];
-    if (currentAddresses.length === 0 || address.isDefault) {
-      // Remove default from other addresses
-      currentAddresses.forEach((a) => (a.isDefault = false));
+    const shouldBeDefault = currentAddresses.length === 0 || !!address.isDefault;
+    if (shouldBeDefault) {
       newAddress.isDefault = true;
     }
 
-    const updatedAddresses = [...currentAddresses, newAddress];
+    // Không mutate mảng gốc: nếu địa chỉ mới là mặc định thì tạo bản sao
+    // không còn isDefault cho các địa chỉ cũ.
+    const baseAddresses = shouldBeDefault
+      ? currentAddresses.map((a) => ({ ...a, isDefault: false }))
+      : currentAddresses;
+
+    const updatedAddresses = [...baseAddresses, newAddress];
     updateProfile({ addresses: updatedAddresses });
   };
 
   const updateAddress = (addressId: string, data: Partial<ShippingAddress>) => {
     if (!customer) return;
 
+    /*
+     * Không sửa trực tiếp customer.addresses: mảng này là tham chiếu nằm trong
+     * state, mutate tại chỗ thì React không thấy giá trị đổi và có thể bỏ qua
+     * lần render. Tạo mảng mới bằng map để đảm bảo immutable.
+     */
     const addresses = customer.addresses || [];
-    const index = addresses.findIndex((a) => a.id === addressId);
-    if (index < 0) return;
+    const exists = addresses.some((a) => a.id === addressId);
+    if (!exists) return;
 
-    // If setting as default, remove default from others
-    if (data.isDefault) {
-      addresses.forEach((a) => (a.isDefault = false));
-    }
+    const nextAddresses = addresses.map((a) => {
+      if (a.id === addressId) {
+        return { ...a, ...data };
+      }
+      // Đặt làm mặc định thì bỏ mặc định ở các địa chỉ khác
+      if (data.isDefault) {
+        return { ...a, isDefault: false };
+      }
+      return a;
+    });
 
-    addresses[index] = { ...addresses[index], ...data };
-    updateProfile({ addresses });
+    updateProfile({ addresses: nextAddresses });
   };
 
   const deleteAddress = (addressId: string) => {
@@ -248,24 +273,26 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
     const addresses = customer.addresses || [];
     const filtered = addresses.filter((a) => a.id !== addressId);
-    
-    // If deleted address was default, set first one as default
-    if (filtered.length > 0 && !filtered.some((a) => a.isDefault)) {
-      filtered[0].isDefault = true;
-    }
 
-    updateProfile({ addresses: filtered });
+    // Nếu địa chỉ bị xoá là mặc định thì chọn địa chỉ đầu còn lại làm mặc định
+    const nextAddresses =
+      filtered.length > 0 && !filtered.some((a) => a.isDefault)
+        ? filtered.map((a, i) => (i === 0 ? { ...a, isDefault: true } : a))
+        : filtered;
+
+    updateProfile({ addresses: nextAddresses });
   };
 
   const setDefaultAddress = (addressId: string) => {
     if (!customer) return;
 
     const addresses = customer.addresses || [];
-    addresses.forEach((a) => {
-      a.isDefault = a.id === addressId;
-    });
+    const nextAddresses = addresses.map((a) => ({
+      ...a,
+      isDefault: a.id === addressId,
+    }));
 
-    updateProfile({ addresses });
+    updateProfile({ addresses: nextAddresses });
   };
 
   const getDefaultAddress = (): ShippingAddress | undefined => {
