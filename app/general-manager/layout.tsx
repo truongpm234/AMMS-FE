@@ -5,6 +5,7 @@ import { generalManagerNavItems } from "@/components/sidebar/presets";
 import Sidebar from "@/components/sidebar/Sidebar";
 import RoleHeader from "@/components/Header/RoleHeader";
 import { ConfigProvider } from "antd";
+import { roleTheme } from "@/lib/antdTheme";
 import { useRouter } from "next/navigation";
 import React from "react";
 
@@ -40,14 +41,7 @@ export default function LayoutWarehouse({
   };
 
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: "#78350f", // amber-900
-          borderRadius: 6,
-        },
-      }}
-    >
+    <ConfigProvider theme={roleTheme("#78350f")}>
       <div 
         className="app-canvas"
         style={{ 

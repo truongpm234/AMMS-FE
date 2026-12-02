@@ -113,7 +113,7 @@ export default function StaffProductionScheduling() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* ================= ĐÃ LÊN LỊCH ================= */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <div className="surface-flat p-6">
         {/* Header */}
         <h2 className="mb-5 flex items-center gap-2 text-base font-semibold text-gray-800">
           <BsCalendar className="w-5 h-5 text-blue-600" />
@@ -197,7 +197,7 @@ export default function StaffProductionScheduling() {
 
 
         {/* ================= ĐANG SẢN XUẤT ================= */}
-<div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<div className="surface-flat p-6">
   {/* Header */}
   <h2 className="mb-5 flex items-center gap-2 text-base font-semibold text-gray-800">
     <BsPlay className="w-5 h-5 text-yellow-500" />

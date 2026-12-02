@@ -717,7 +717,7 @@ export default function ProdutionManager() {
 
       {/* ================= TAB: LỆNH SẢN XUẤT ================= */}
       {activeTab === "scheduled" && (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div className="surface-flat p-6">
           <div className="space-y-6 max-h-[600px] overflow-y-auto pr-1">
             {scheduledPageGroups.length === 0 && (
               <p className="text-sm text-gray-400 text-center py-8">
@@ -980,7 +980,7 @@ const isNvlAllDone =
 
       {/* ================= TAB: ĐANG SẢN XUẤT (1 CỘT) ================= */}
       {activeTab === "processing" && (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div className="surface-flat p-6">
           <div className="space-y-6 max-h-[600px] overflow-y-auto pr-1">
             {processingPageGroups.length === 0 && (
               <p className="text-sm text-gray-400 text-center py-8 bg-gray-50 rounded-xl border border-dashed border-gray-200">

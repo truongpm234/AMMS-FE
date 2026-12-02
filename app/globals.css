@@ -92,10 +92,19 @@ body {
    Component chỉ gọi class ở đây, không tự viết backdrop-filter rải rác.
    ========================================================================== */
 
+/*
+ * THỨ TỰ QUAN TRỌNG: -webkit- PHẢI đứng TRƯỚC backdrop-filter chuẩn.
+ *
+ * Lightning CSS (Turbopack + next build) gộp 2 khai báo cùng thuộc tính và
+ * GIỮ CÁI SAU CÙNG. Nếu để backdrop-filter trước, output chỉ còn
+ * `-webkit-backdrop-filter` — mà Chrome/Edge hiện đại KHÔNG hỗ trợ thuộc tính
+ * đó (CSS.supports('-webkit-backdrop-filter') === false) => glass mất blur.
+ * Đã kiểm chứng bằng DevTools computed style: backdropFilter = "none".
+ */
 .glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.45);
   box-shadow: var(--glass-highlight), var(--glass-shadow-md),
               0 0 0 1px var(--glass-border-outer);
@@ -105,15 +114,22 @@ body {
 /* Dùng cho sidebar/header nổi hẳn lên trên nội dung */
 .glass-strong {
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
 }
 
-/* Panel trên nền tối (sidebar navy) — glass "tối" */
+/*
+ * Panel trên nền tối (sidebar navy) — glass "tối".
+ *
+ * Độ đậm 0.88 (không phải 0.62 như bản iOS): sidebar nằm trên nền app-canvas
+ * SÁNG (#f6f8fb). Với alpha 0.62, màu kết quả ≈ #5f6d80 → chữ trắng chỉ đạt
+ * ~4.0:1, DƯỚI ngưỡng 4.5:1 của WCAG AA. 0.88 cho ≈ #1a2b45 → ~13:1.
+ * Vẫn giữ blur để thấy nền gradient xuyên qua khi cuộn.
+ */
 .glass-dark {
-  background: rgba(8, 31, 71, 0.62);
-  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  background: rgba(8, 31, 71, 0.88);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16),
               0 8px 32px rgba(2, 8, 23, 0.32);
@@ -158,9 +174,19 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-  .glass, .glass-strong, .glass-dark {
-    backdrop-filter: none;
+  .glass, .glass-strong {
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     background: var(--glass-bg-strong);
+  }
+  /*
+   * .glass-dark KHÔNG được đổi sang nền sáng: chữ bên trong là trắng
+   * (sidebar navy) → trắng trên trắng = mất hoàn toàn khả năng đọc.
+   * Chỉ tắt blur, giữ nguyên nền tối đục.
+   */
+  .glass-dark {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #0b1f3f;
   }
 }

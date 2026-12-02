@@ -108,8 +108,8 @@ không tự viết `backdrop-filter` rải rác.
 ```css
 .glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.45);
   box-shadow: var(--glass-highlight), var(--glass-shadow-md),
               0 0 0 1px var(--glass-border-outer);
@@ -119,15 +119,17 @@ không tự viết `backdrop-filter` rải rác.
 /* Dùng cho sidebar/header nổi hẳn lên trên nội dung */
 .glass-strong {
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
 }
 
-/* Panel trên nền tối (sidebar navy) — glass "tối" */
+/* Panel trên nền tối (sidebar navy) — glass "tối"
+   alpha 0.88 (không phải 0.62): sidebar nằm trên app-canvas SÁNG, 0.62 chỉ đạt
+   ~4.0:1 với chữ trắng. 0.88 → 11.5:1. Xem mục 14. */
 .glass-dark {
-  background: rgba(8, 31, 71, 0.62);
-  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  background: rgba(8, 31, 71, 0.88);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16),
               0 8px 32px rgba(2, 8, 23, 0.32);
@@ -244,9 +246,16 @@ MES dùng 8 tiếng liên tục; animation thừa gây mỏi mắt.
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-  .glass, .glass-strong, .glass-dark {
+  .glass, .glass-strong {
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--glass-bg-strong);
+  }
+  /* .glass-dark KHÔNG đổi sang nền sáng — chữ bên trong là trắng */
+  .glass-dark {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #0b1f3f;
   }
 }
 ```
@@ -353,6 +362,9 @@ nền trắng đè lên.
 | Đổi `--color-primary` | 129 file phụ thuộc → loạn màu |
 | Hex mới trong `.tsx` | Phá vỡ hệ token, khó đổi theme sau này |
 | Quên `-webkit-backdrop-filter` | Safari/iOS không có hiệu ứng |
+| **Đặt `backdrop-filter` TRƯỚC `-webkit-backdrop-filter`** | Lightning CSS (Turbopack + `next build`) gộp 2 khai báo và **giữ cái sau cùng** → output chỉ còn `-webkit-`, mà Chrome/Edge hiện đại **không hỗ trợ** → **glass mất blur hoàn toàn**. Luôn đặt `-webkit-` **trước**. Đã kiểm chứng: `getComputedStyle(el).backdropFilter === "none"` |
+| `prefers-reduced-motion` đổi `.glass-dark` sang nền sáng | Chữ trắng trên nền trắng → **không đọc được gì**. `.glass-dark` phải giữ nền tối đục (`#0b1f3f`) khi tắt blur |
+| `glass-dark` alpha quá thấp (0.62) trên nền sáng | Màu kết quả ≈ `#5f6d80` → chữ trắng chỉ đạt **4.0:1**, dưới ngưỡng 4.5:1. Dùng **0.88** → 11.5:1 |
 
 ## 15. Định nghĩa "xong"
 

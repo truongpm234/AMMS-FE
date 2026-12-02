@@ -302,40 +302,40 @@ export default function StatisticsPage() {
         <>
           {/* ===== KPI Cards ===== */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
-            <div className="bg-white rounded-2xl p-5 border shadow-sm flex items-center justify-between">
+            <div className="glass glass-edge relative p-5 flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-gray-500 mb-1">Người dùng</p>
-                <h3 className="text-3xl font-extrabold text-gray-900">{users.length}</h3>
+                <h3 className="text-3xl font-extrabold text-slate-900 tabular-nums">{users.length}</h3>
               </div>
               <div className="w-11 h-11 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center">
                 <FiUsers size={20} />
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-5 border shadow-sm flex items-center justify-between">
+            <div className="glass glass-edge relative p-5 flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-gray-500 mb-1">Yêu cầu báo giá</p>
-                <h3 className="text-3xl font-extrabold text-gray-900">{requests.length}</h3>
+                <h3 className="text-3xl font-extrabold text-slate-900 tabular-nums">{requests.length}</h3>
               </div>
               <div className="w-11 h-11 bg-violet-100 text-violet-600 rounded-full flex items-center justify-center">
                 <FiFileText size={20} />
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-5 border shadow-sm flex items-center justify-between">
+            <div className="glass glass-edge relative p-5 flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-gray-500 mb-1">Đơn hàng SX</p>
-                <h3 className="text-3xl font-extrabold text-gray-900">{orders.length}</h3>
+                <h3 className="text-3xl font-extrabold text-slate-900 tabular-nums">{orders.length}</h3>
               </div>
               <div className="w-11 h-11 bg-green-100 text-green-600 rounded-full flex items-center justify-center">
                 <FiPackage size={20} />
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-5 border shadow-sm flex items-center justify-between">
+            <div className="glass glass-edge relative p-5 flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-gray-500 mb-1">Nguyên vật liệu</p>
-                <h3 className="text-3xl font-extrabold text-gray-900">{materials.length || '--'}</h3>
+                <h3 className="text-3xl font-extrabold text-slate-900 tabular-nums">{materials.length || '--'}</h3>
                 {lowStockCount > 0 && (
                   <p className="text-xs text-red-500 mt-0.5 font-medium">{lowStockCount} dưới tồn kho tối thiểu</p>
                 )}
@@ -345,10 +345,10 @@ export default function StatisticsPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-5 border shadow-sm flex items-center justify-between">
+            <div className="glass glass-edge relative p-5 flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-gray-500 mb-1">Thành phần (BTP)</p>
-                <h3 className="text-3xl font-extrabold text-gray-900">{subProducts.length || '--'}</h3>
+                <h3 className="text-3xl font-extrabold text-slate-900 tabular-nums">{subProducts.length || '--'}</h3>
               </div>
               <div className="w-11 h-11 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center">
                 <FiList size={20} />
@@ -357,7 +357,7 @@ export default function StatisticsPage() {
           </div>
 
           {/* ===== DANH SÁCH NGƯỜI DÙNG ===== */}
-          <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
+          <div className="surface-flat overflow-hidden">
             <div className="p-6 border-b">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <FiUsers className="text-blue-500" /> Danh sách Người Dùng
@@ -405,7 +405,7 @@ export default function StatisticsPage() {
           </div>
 
           {/* ===== DANH SÁCH YÊU CẦU BÁO GIÁ ===== */}
-          <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
+          <div className="surface-flat overflow-hidden">
             <div className="p-6 border-b">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <FiFileText className="text-violet-500" /> Danh sách Yêu Cầu Báo Giá
@@ -454,7 +454,7 @@ export default function StatisticsPage() {
           </div>
 
           {/* ===== DANH SÁCH ĐƠN HÀNG SẢN XUẤT ===== */}
-          <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
+          <div className="surface-flat overflow-hidden">
             <div className="p-6 border-b">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <FiPackage className="text-green-500" /> Danh sách Đơn Hàng Sản Xuất
@@ -503,7 +503,7 @@ export default function StatisticsPage() {
           </div>
 
           {/* ===== DANH SÁCH NGUYÊN VẬT LIỆU ===== */}
-          <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
+          <div className="surface-flat overflow-hidden">
             <div className="p-6 border-b">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <FiLayers className="text-orange-500" /> Danh sách Nguyên Vật Liệu

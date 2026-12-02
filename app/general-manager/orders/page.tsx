@@ -286,7 +286,7 @@ export default function OrderListPage() {
       </div>
       <div className="max-w-8xl mx-auto">
         {/* Toolbar */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+        <div className="surface-flat p-6 mb-6">
           <div className="space-y-6">
             {/* Second Row: Main Filters */}
             <div className=" border-gray-200 ">

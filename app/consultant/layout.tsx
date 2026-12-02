@@ -3,6 +3,7 @@ import { consultantNavItems } from "@/components/sidebar/presets";
 import RoleHeader from "@/components/Header/RoleHeader";
 import Sidebar from "@/components/sidebar/Sidebar";
 import { ConfigProvider } from "antd";
+import { roleTheme } from "@/lib/antdTheme";
 import { useRouter } from "next/navigation";
 import React from "react";
 import { FiList, FiLogOut, FiShoppingCart } from "react-icons/fi";
@@ -71,14 +72,7 @@ export default function LayoutConsultant({
     router.push("/management-login");
   };
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: "#581c87", // Tailwind purple-900
-          borderRadius: 6,
-        },
-      }}
-    >
+    <ConfigProvider theme={roleTheme("#581c87")}>
       <div 
         className="app-canvas"
         style={{ 

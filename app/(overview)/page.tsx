@@ -202,16 +202,16 @@ export default function HomePage() {
   };
   return (
     <div className="relative min-h-screen font-sans">
-      {/* Background */}
+      {/* Background — landing page được phép đậm glass nhất (skill mục 1) */}
       <div className="absolute inset-0 -z-10 h-full w-full bg-white [background:radial-gradient(125%_125%_at_50%_10%,#fff_50%,#eef2ff_100%)]"></div>
 
       <section className="relative min-h-[600px] md:min-h-auto py-20 text-center">
         <div className="container mx-auto px-4">
-          <div className="flex flex-col items-center">
-            <h1 className="text-3xl md:text-4xl font-extrabold text-primary mb-6 uppercase tracking-tight">
+          <div className="glass glass-edge relative flex flex-col items-center rounded-[var(--glass-radius-lg)] px-6 py-12 md:px-12">
+            <h1 className="text-3xl md:text-4xl font-extrabold text-[var(--color-primary)] mb-6 uppercase tracking-tight">
               Công Ty TNHH Thương Mại Và Dịch Vụ In & Bao Bì Đại Phúc Hải
             </h1>
-            <p className="text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed mb-8">
+            <p className="text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed mb-8">
               Chúng tôi chuyên cung cấp giải pháp bao bì giấy trọn gói từ thiết kế, in ấn đến hoàn thiện sản phẩm theo tiêu chuẩn ISO và quốc tế. Với hơn 14 năm kinh nghiệm, nhà máy 3.000m² được trang bị dây chuyền hiện đại từ Đức, Nhật Bản, Đài Loan, Trung Quốc, HAFAS tự hào mang đến những bao bì sáng tạo, chất lượng cao, thân thiện với môi trường, giúp doanh nghiệp khẳng định thương hiệu và chinh phục thị trường trong nước lẫn quốc tế.
             </p>
             <div>
@@ -261,9 +261,11 @@ export default function HomePage() {
         onCancel={handleCancel}
         footer={null}
         centered
+        className="glass glass-strong"
+        styles={{ body: { padding: 20 } }}
       >
         <div className="py-4">
-          <p className="mb-4 text-gray-600">
+          <p className="mb-4 text-slate-600">
             Vui lòng nhập email để nhận mã OTP xác thực trước khi tạo đơn hàng.
           </p>
 

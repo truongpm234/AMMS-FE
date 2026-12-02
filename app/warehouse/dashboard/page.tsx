@@ -149,45 +149,45 @@ export default function WarehouseDashboard() {
       {/* ===== SUMMARY CARDS ===== */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         {/* Raw Materials Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-blue-100 p-6 flex items-center gap-4 hover:shadow-md transition-shadow">
+        <div className="glass glass-edge relative p-6 flex items-center gap-4">
           <div className="w-14 h-14 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
             <BsTruck className="w-7 h-7" />
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-500 mb-1">
+            <p className="text-sm font-medium text-slate-600 mb-1">
               Tổng Nguyên Vật Liệu
             </p>
-            <h3 className="text-2xl font-bold text-gray-900">
+            <h3 className="text-2xl font-bold text-slate-900 tabular-nums">
               {totalMaterials.toLocaleString("vi-VN")}
             </h3>
           </div>
         </div>
 
         {/* Sub-products Card */}
-        <div className="bg-white rounded-2xl shadow-sm border-purple-100 p-6 flex items-center gap-4 hover:shadow-md transition-shadow">
+        <div className="glass glass-edge relative p-6 flex items-center gap-4">
           <div className="w-14 h-14 bg-purple-50 text-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
             <BiPackage className="w-7 h-7" />
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-500 mb-1">
+            <p className="text-sm font-medium text-slate-600 mb-1">
               Tổng Bán Thành Phẩm
             </p>
-            <h3 className="text-2xl font-bold text-gray-900">
+            <h3 className="text-2xl font-bold text-slate-900 tabular-nums">
               {totalSubProducts.toLocaleString("vi-VN")}
             </h3>
           </div>
         </div>
 
         {/* Finished Goods Card */}
-        <div className="bg-white rounded-2xl shadow-sm border-green-100 p-6 flex items-center gap-4 hover:shadow-md transition-shadow">
+        <div className="glass glass-edge relative p-6 flex items-center gap-4">
           <div className="w-14 h-14 bg-green-50 text-green-500 rounded-full flex items-center justify-center flex-shrink-0">
             <BsBoxSeam className="w-7 h-7" />
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-500 mb-1">
+            <p className="text-sm font-medium text-slate-600 mb-1">
               Tổng Thành Phẩm (Dự kiến & Đã nhập)
             </p>
-            <h3 className="text-2xl font-bold text-gray-900">
+            <h3 className="text-2xl font-bold text-slate-900 tabular-nums">
               {totalFinishedGoods.toLocaleString("vi-VN")}
             </h3>
           </div>
@@ -233,7 +233,7 @@ export default function WarehouseDashboard() {
         </div>
 
         {/* SubProducts Pie Chart */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div className="surface-flat p-6">
           <h2 className="text-lg font-bold text-gray-800 mb-6">
             Phân Bổ Bán Thành Phẩm (Theo Loại)
           </h2>
@@ -268,7 +268,7 @@ export default function WarehouseDashboard() {
         </div>
 
         {/* Finished Goods by Status Chart */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div className="surface-flat p-6">
           <h2 className="text-lg font-bold text-gray-800 mb-6">
             Thống Kê Đơn Thành Phẩm (Theo Trạng Thái)
           </h2>
@@ -309,7 +309,7 @@ export default function WarehouseDashboard() {
       {/* ===== DETAIL TABLES ===== */}
 
       {/* Materials Detail */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mt-8">
+      <div className="surface-flat p-6 mt-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <h2 className="text-lg font-bold text-gray-800">Chi Tiết Nguyên Vật Liệu</h2>
           <div className="relative w-full sm:w-64">
@@ -372,7 +372,7 @@ export default function WarehouseDashboard() {
       </div>
 
       {/* SubProducts Detail */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mt-8">
+      <div className="surface-flat p-6 mt-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <h2 className="text-lg font-bold text-gray-800">Chi Tiết Bán Thành Phẩm</h2>
           <div className="relative w-full sm:w-64">
@@ -430,7 +430,7 @@ export default function WarehouseDashboard() {
       </div>
 
       {/* Finished Goods Detail */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mt-8">
+      <div className="surface-flat p-6 mt-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <h2 className="text-lg font-bold text-gray-800">Chi Tiết Thành Phẩm</h2>
           <div className="relative w-full sm:w-64">

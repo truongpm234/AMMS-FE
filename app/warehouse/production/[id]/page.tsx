@@ -330,7 +330,7 @@ export default function ProductionDetailPage() {
       </button>
 
       {/* Header với mã LSX */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+      <div className="surface-flat p-6 mb-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           {/* Left side - Order info */}
           <div className="flex-1">
@@ -377,7 +377,7 @@ export default function ProductionDetailPage() {
       </div>
 
       {/* Tiến trình sản xuất chi tiết */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div className="surface-flat p-6">
         <h2 className="text-lg font-semibold mb-6 flex items-center gap-2">
           <BsClock className="w-5 h-5 text-blue-500" />
           QUY TRÌNH SẢN XUẤT CHI TIẾT

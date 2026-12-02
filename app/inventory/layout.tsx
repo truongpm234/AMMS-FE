@@ -4,6 +4,8 @@ import Footer from "@/components/Footer/Footer";
 import RoleHeader from "@/components/Header/RoleHeader";
 import Sidebar from "@/components/sidebar/Sidebar";
 import { productionsManagerNavItems } from "@/components/sidebar/presets";
+import { ConfigProvider } from "antd";
+import { antdTheme } from "@/lib/antdTheme";
 import { useRouter } from "next/navigation";
 import React from "react";
 
@@ -27,23 +29,25 @@ export default function InventoryLayout({
   };
 
   return (
-    <div className="app-canvas">
-      <Sidebar
-        className="bg-indigo-900 text-white"
-        navItems={productionsManagerNavItems}
-        onLogout={handleLogout}
-      />
-
-      <div className="ml-72 flex min-h-screen flex-col">
-        <RoleHeader
-          userInfo={userInfo}
+    <ConfigProvider theme={antdTheme}>
+      <div className="app-canvas">
+        <Sidebar
+          className="bg-indigo-900 text-white"
+          navItems={productionsManagerNavItems}
           onLogout={handleLogout}
         />
-        <main className="flex-1 p-8">
-          {children}
-        </main>
-        <Footer />
+
+        <div className="ml-72 flex min-h-screen flex-col">
+          <RoleHeader
+            userInfo={userInfo}
+            onLogout={handleLogout}
+          />
+          <main className="flex-1 p-8">
+            {children}
+          </main>
+          <Footer />
+        </div>
       </div>
-    </div>
+    </ConfigProvider>
   );
 }

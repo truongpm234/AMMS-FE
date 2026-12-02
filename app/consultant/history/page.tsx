@@ -223,7 +223,7 @@ export default function ConsultantOrdersPage() {
         </div>
 
         {/* Toolbar */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+        <div className="surface-flat p-6 mb-6">
           <div className="space-y-6">
             {/* First Row: Search */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

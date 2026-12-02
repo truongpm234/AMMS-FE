@@ -4,6 +4,7 @@ import { managerNavItems } from "@/components/sidebar/presets";
 import Sidebar from "@/components/sidebar/Sidebar";
 import RoleHeader from "@/components/Header/RoleHeader";
 import { ConfigProvider } from "antd";
+import { roleTheme } from "@/lib/antdTheme";
 import { useRouter } from "next/navigation";
 import React from "react";
 import { BiCalendarCheck, BiLogOut, BiPackage } from "react-icons/bi";
@@ -69,14 +70,7 @@ export default function LayoutManager({
   };
 
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: "#1e3a8a", // Tailwind blue-900
-          borderRadius: 6,
-        },
-      }}
-    >
+    <ConfigProvider theme={roleTheme("#1e3a8a")}>
       <div 
         className="app-canvas"
         style={{ 

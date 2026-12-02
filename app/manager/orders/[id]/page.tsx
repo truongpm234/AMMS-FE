@@ -197,7 +197,7 @@ export default function ProductionDetailPage() {
       </button>
 
       {/* Header với mã LSX */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+      <div className="surface-flat p-6 mb-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           {/* Left side - Order info */}
           <div className="flex-1">
@@ -794,7 +794,7 @@ export default function ProductionDetailPage() {
 
       {/* Tab Content Material */}
       {activeTab === "material" && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mt-4">
+        <div className="surface-flat p-6 mt-4">
           <h2 className="text-lg font-semibold mb-6 flex items-center gap-2">
             <BiPackage className="w-5 h-5 text-blue-500" />
             DANH SÁCH NGUYÊN VẬT LIỆU
@@ -865,7 +865,7 @@ export default function ProductionDetailPage() {
 
       {/* Tiến trình sản xuất chi tiết */}
       {activeTab === "scheduled" && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div className="surface-flat p-6">
           <h2 className="text-lg font-semibold mb-6 flex items-center gap-2">
             <BsClock className="w-5 h-5 text-blue-500" />
             QUY TRÌNH SẢN XUẤT CHI TIẾT
@@ -1035,7 +1035,7 @@ export default function ProductionDetailPage() {
             })}
           </div>
         </div>
-        // <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        // <div className="surface-flat p-6">
         //   <h2 className="text-lg font-semibold mb-6 flex items-center gap-2">
         //     <BsClock className="w-5 h-5 text-blue-500" />
         //     QUY TRÌNH SẢN XUẤT CHI TIẾT
