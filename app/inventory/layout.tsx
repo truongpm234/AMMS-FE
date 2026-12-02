@@ -27,7 +27,7 @@ export default function InventoryLayout({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="app-canvas">
       <Sidebar
         className="bg-indigo-900 text-white"
         navItems={productionsManagerNavItems}

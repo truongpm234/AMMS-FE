@@ -49,7 +49,7 @@ export default function LayoutWarehouse({
       }}
     >
       <div 
-        className="min-h-screen bg-gray-50"
+        className="app-canvas"
         style={{ 
           '--color-primary': '#78350f', 
           '--color-primary-light': '#b45309', 

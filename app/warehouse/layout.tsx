@@ -40,7 +40,7 @@ export default function LayoutWarehouse({
 };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="app-canvas">
       {/* Sidebar */}
       <Sidebar
         className="bg-cyan-900 text-white"

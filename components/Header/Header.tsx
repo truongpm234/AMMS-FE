@@ -21,7 +21,7 @@ export default function Header() {
   return (
     <div>
       <div
-        className={` sticky top-0 z-50 mx-auto flex flex-wrap justify-between items-center transition-all duration-300 ease-in-out px-4 sm:px-10 py-2 min-h-[64px]`}
+        className="glass glass-strong sticky top-0 z-50 mx-auto flex flex-wrap justify-between items-center transition-all duration-300 ease-in-out px-4 sm:px-10 py-2 min-h-[64px] rounded-none border-x-0 border-t-0"
       >
         {/* Left Section: Logo  */}
         <div className="flex items-center gap-4">

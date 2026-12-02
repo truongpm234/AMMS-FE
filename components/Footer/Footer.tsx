@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function Footer() {
   return (
-    <footer className="bg-neutral-primary-soft rounded-base shadow-xs  border-default">
+    <footer className="glass mt-auto rounded-none border-x-0 border-b-0">
       <div className="w-full max-w-screen-xl mx-auto p-4 ">
         {/* <div className="sm:flex sm:items-center sm:justify-between">
           <a href="/" className="flex items-center  sm:mb-0  rtl:space-x-reverse">
@@ -24,8 +24,8 @@ export default function Footer() {
             </li>
           </ul>
         </div> */}
-        <hr className=" border-default sm:mx-auto lg:my-2" />
-        <span className="block text-sm text-body sm:text-center">© 2026 <Link href="/" className="hover:underline">Đại Phúc Hải™</Link>. All Rights Reserved.</span>
+        <hr className="border-[var(--color-border)] sm:mx-auto lg:my-2" />
+        <span className="block text-sm text-slate-600 sm:text-center">© 2026 <Link href="/" className="hover:underline">Đại Phúc Hải™</Link>. All Rights Reserved.</span>
       </div>
     </footer>
 

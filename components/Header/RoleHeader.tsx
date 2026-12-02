@@ -38,10 +38,14 @@ export default function RoleHeader({
   theme = "default",
 }: RoleHeaderProps) {
   const [isVisible, setIsVisible] = React.useState(true);
+  const [scrolled, setScrolled] = React.useState(false);
   const [localUser, setLocalUser] = React.useState<any>(null);
 
   React.useEffect(() => {
-    const handleScroll = () => setIsVisible(window.scrollY < 10);
+    const handleScroll = () => {
+      setIsVisible(window.scrollY < 10);
+      setScrolled(window.scrollY > 4);
+    };
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     try {
@@ -82,22 +86,21 @@ export default function RoleHeader({
   const isPurple = theme === "purple";
   const isBlue = theme === "blue";
   const isAmber = theme === "amber";
-  const isDarkTheme = isPurple || isBlue || isAmber;
 
-  const headerBgClass = isPurple
-    ? "bg-purple-900 text-white border-purple-800"
-    : isBlue
-      ? "bg-blue-900 text-white border-blue-800"
-      : isAmber
-        ? "bg-amber-900 text-white border-amber-800"
-        : "bg-white/80 backdrop-blur-md border-gray-100 text-gray-800";
+  /*
+   * Header = tầng điều hướng → dùng glass-strong (blur 24px) để nổi trên nội dung.
+   * Chữ luôn đậm (slate-800) vì nền glass sáng — đảm bảo tương phản ≥ 4.5:1.
+   * Màu theme chỉ còn ở avatar + hover, không tô nền header nữa.
+   */
+  const headerBgClass = "glass glass-strong rounded-none border-x-0 border-t-0 text-slate-800";
 
   return (
     <header
       className={`sticky top-0 z-40 w-full border-b
-        px-6 py-3 flex justify-between items-center shadow-sm
+        px-6 py-3 flex justify-between items-center
         transition-all duration-500 ease-in-out
         ${isVisible ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0 pointer-events-none"}
+        ${scrolled ? "shadow-[var(--glass-shadow-md)]" : ""}
         ${headerBgClass} ${className}`}
     >
       <div />
@@ -115,12 +118,12 @@ export default function RoleHeader({
         />
 
         <Dropdown menu={{ items: menuItems }} placement="bottomRight" arrow>
-          <div className={`flex items-center gap-3 cursor-pointer group py-1 px-2 rounded-lg transition-all duration-200 ${isPurple ? 'hover:bg-purple-800' : isBlue ? 'hover:bg-blue-800' : isAmber ? 'hover:bg-amber-800' : 'hover:bg-gray-50'}`}>
+          <div className="flex items-center gap-3 cursor-pointer group py-1 px-2 rounded-lg transition-all duration-200 hover:bg-[rgba(12,60,139,0.06)]">
             <div className="text-right hidden sm:block">
-              <p className={`text-sm font-semibold leading-tight transition-colors ${isDarkTheme ? 'text-white' : 'text-gray-800 group-hover:text-primary'}`}>
+              <p className="text-sm font-semibold leading-tight text-slate-800 transition-colors group-hover:text-[var(--color-primary)]">
                 {localUser?.full_name || userInfo?.name || "Người dùng"}
               </p>
-              <p className={`text-[11px] uppercase tracking-wider font-medium mt-0.5 ${isDarkTheme ? 'text-gray-200' : 'text-gray-400'}`}>
+              <p className="text-[11px] uppercase tracking-wider font-medium mt-0.5 text-slate-500">
                 {userInfo?.role || "Công ty in ấn"}
               </p>
             </div>
@@ -134,7 +137,7 @@ export default function RoleHeader({
                   ? "bg-blue-800 text-white border border-blue-700"
                   : isAmber
                     ? "bg-amber-800 text-white border border-amber-700"
-                    : "bg-primary/10 text-primary border border-primary/20"}
+                    : "bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-primary)]/20"}
             />
           </div>
         </Dropdown>

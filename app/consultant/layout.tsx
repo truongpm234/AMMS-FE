@@ -80,7 +80,7 @@ export default function LayoutConsultant({
       }}
     >
       <div 
-        className="min-h-screen bg-background"
+        className="app-canvas"
         style={{ 
           '--color-primary': '#581c87', 
           '--color-primary-light': '#7e22ce', 
@@ -114,16 +114,16 @@ export default function LayoutConsultant({
         </main>
 
         {/* Footer main */}
-        <footer className=" p-4 border-t border-gray-100">
+        <footer className="glass mt-auto rounded-none border-x-0 border-b-0 p-4">
           <div className="flex justify-between items-center text-sm">
-            <p className="text-secondary">
+            <p className="text-slate-600">
               Hệ thống quản lý công ty in ấn •
-              <span className="text-primary font-medium ml-1">
+              <span className="text-[var(--color-primary)] font-medium ml-1">
                 {new Date().toLocaleDateString("vi-VN")}
               </span>
             </p>
             <div className="flex gap-6">
-              <p className="text-secondary">
+              <p className="text-slate-600">
                 copyright © 2026
               </p>
               {/* <button className="text-primary hover:text-primary-dark transition-colors">

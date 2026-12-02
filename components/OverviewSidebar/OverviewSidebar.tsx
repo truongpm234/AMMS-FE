@@ -48,13 +48,13 @@ export default function OverviewSidebar() {
 
     return (
         <div
-            className={`relative flex flex-col h-screen bg-white border-r border-gray-200 transition-all duration-300 ease-in-out ${collapsed ? "w-20" : "w-64"
+            className={`glass relative flex flex-col h-screen rounded-none border-y-0 border-l-0 transition-all duration-300 ease-in-out ${collapsed ? "w-20" : "w-64"
                 }`}
         >
             {/* Toggle Button - Floating on Border */}
             <button
                 onClick={toggleCollapsed}
-                className="absolute -right-3 top-9 z-50 w-6 h-6 bg-white border border-gray-200 rounded-full flex items-center justify-center shadow-md text-gray-500 hover:text-green-600 hover:border-green-600 transition-colors"
+                className="glass absolute -right-3 top-9 z-50 w-6 h-6 rounded-full flex items-center justify-center text-slate-500 hover:text-[var(--color-primary)] transition-colors"
                 title={collapsed ? "Mở rộng" : "Thu gọn"}
             >
                 {collapsed ? <div className="text-[10px]">&gt;</div> : <div className="text-[10px]">&lt;</div>}
@@ -81,12 +81,12 @@ export default function OverviewSidebar() {
                                 <Link
                                     href={item.href}
                                     className={`group relative flex items-center gap-3 px-3 py-3 rounded-lg transition-all duration-300 ${isActive
-                                        ? "bg-primary text-white shadow-sm"
-                                        : "text-gray-600 hover:bg-gray-50 hover:text-primary"
+                                        ? "bg-[var(--color-primary)] text-white shadow-sm"
+                                        : "text-slate-600 hover:bg-[rgba(12,60,139,0.06)] hover:text-[var(--color-primary)]"
                                         }`}
                                 >
                                     {/* Active Indicator Bar */}
-                                    <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-md transition-all duration-300 ${isActive ? "opacity-100" : "opacity-0"}`} />
+                                    <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-[var(--color-accent)] rounded-r-md transition-all duration-300 ${isActive ? "opacity-100" : "opacity-0"}`} />
 
                                     <item.icon className={`text-xl transition-all duration-300 ${isActive ? "scale-110" : "group-hover:scale-110"}`} />
 
@@ -99,7 +99,7 @@ export default function OverviewSidebar() {
 
                                     {/* Tooltip for collapsed state */}
                                     {collapsed && (
-                                        <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
+                                        <div className="glass-strong absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 text-slate-800 text-xs rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
                                             {item.label}
                                         </div>
                                     )}
@@ -117,13 +117,13 @@ export default function OverviewSidebar() {
                         )}
                         <div className="space-y-1 mb-4">
                             <Tooltip title={collapsed ? "0987 654 321" : ""} placement="right">
-                                <a href="tel:0987654321" className={`flex items-center gap-3 px-3 py-2 rounded-lg text-gray-500 hover:bg-gray-50 hover:text-primary transition-colors ${collapsed ? "justify-center" : ""}`}>
+                                <a href="tel:0987654321" className={`flex items-center gap-3 px-3 py-2 rounded-lg text-slate-500 hover:bg-[rgba(12,60,139,0.06)] hover:text-[var(--color-primary)] transition-colors ${collapsed ? "justify-center" : ""}`}>
                                     <PhoneOutlined className="text-xl" />
                                     {!collapsed && <span className="text-sm font-medium">0987 654 321</span>}
                                 </a>
                             </Tooltip>
                             <Tooltip title={collapsed ? "contact@sep490.com" : ""} placement="right">
-                                <a href="mailto:contact@sep490.com" className={`flex items-center gap-3 px-3 py-2 rounded-lg text-gray-500 hover:bg-gray-50 hover:text-primary transition-colors ${collapsed ? "justify-center" : ""}`}>
+                                <a href="mailto:contact@sep490.com" className={`flex items-center gap-3 px-3 py-2 rounded-lg text-slate-500 hover:bg-[rgba(12,60,139,0.06)] hover:text-[var(--color-primary)] transition-colors ${collapsed ? "justify-center" : ""}`}>
                                     <MailOutlined className="text-xl" />
                                     {!collapsed && <span className="text-sm font-medium">contact@sep490.com</span>}
                                 </a>

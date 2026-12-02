@@ -135,14 +135,14 @@ export default function Sidebar({
 
   return (
     <div
-      className={`fixed left-0 top-0 h-full transition-all duration-300 ease-in-out ${
+      className={`glass-dark fixed left-0 top-0 h-full transition-all duration-300 ease-in-out ${
         collapsed ? "w-20" : width
-      } border-r border-white/10 shadow-sm flex flex-col z-50 ${className || "bg-slate-900"}`}
+      } border-r border-white/10 flex flex-col z-50 ${className || ""}`}
     >
       {/* Toggle Button - Floating on Border */}
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="absolute -right-3 top-9 z-50 w-6 h-6 bg-slate-800 border border-slate-700 rounded-full flex items-center justify-center shadow-md text-gray-300 hover:text-white hover:border-white transition-colors cursor-pointer"
+        className="glass-dark absolute -right-3 top-9 z-50 w-6 h-6 rounded-full flex items-center justify-center text-white/70 hover:text-white transition-colors cursor-pointer"
         title={collapsed ? "Mở rộng" : "Thu gọn"}
       >
         {collapsed ? <span className="text-[10px]">&gt;</span> : <span className="text-[10px]">&lt;</span>}
@@ -186,13 +186,13 @@ export default function Sidebar({
                 className={`group relative flex items-center gap-3 ${
                   collapsed ? "px-3" : "px-4"
                 } py-3 mb-2 rounded-lg transition-all duration-200 ${isActive
-                  ? "bg-white/20 text-white shadow-lg border-l-4 border-white font-semibold"
-                  : "text-gray-300 hover:bg-white/10 hover:text-white"
+                  ? "bg-white/14 text-white border-l-2 border-[var(--color-accent)] font-semibold"
+                  : "text-white/70 hover:bg-white/8 hover:text-white"
                   }`}
                 onClick={() => handleItemClick(item)}
               >
                 <Icon
-                  className={`w-5 h-5 transition-all duration-300 ${isActive ? "text-white" : "text-gray-400"} ${
+                  className={`w-5 h-5 transition-all duration-300 ${isActive ? "text-white" : "text-white/60"} ${
                     collapsed ? "scale-110" : "group-hover:scale-110"
                   }`}
                 />
@@ -206,7 +206,7 @@ export default function Sidebar({
 
                 {/* Tooltip for collapsed state */}
                 {collapsed && (
-                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
+                  <div className="glass-dark absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 text-white text-xs rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
                     {item.label}
                   </div>
                 )}
@@ -226,10 +226,10 @@ export default function Sidebar({
           <div className="p-4 border-t border-white/10 mt-auto">
             <button
               onClick={() => handleLogout(logoutItem)}
-              className="group relative flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 w-full text-left text-gray-300 hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
+              className="group relative flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 w-full text-left text-red-300 hover:bg-red-500/15 hover:text-red-200 cursor-pointer"
             >
-              <Icon className="w-5 h-5 text-red-400 transition-all duration-300 group-hover:scale-110" />
-              <span className={`font-medium text-red-400 transition-all duration-300 origin-left ${
+              <Icon className="w-5 h-5 text-red-300 transition-all duration-300 group-hover:scale-110" />
+              <span className={`font-medium text-red-300 transition-all duration-300 origin-left ${
                 collapsed ? "opacity-0 w-0 translate-x-[-10px] overflow-hidden" : "opacity-100 w-auto translate-x-0"
               }`}>
                 {logoutItem.label}
@@ -237,7 +237,7 @@ export default function Sidebar({
 
               {/* Tooltip for collapsed state */}
               {collapsed && (
-                <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
+                <div className="glass-dark absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 text-white text-xs rounded opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
                   {logoutItem.label}
                 </div>
               )}

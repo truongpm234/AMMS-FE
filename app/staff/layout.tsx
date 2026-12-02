@@ -27,7 +27,7 @@ export default function StaffLayout({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="app-canvas">
       {/* Sidebar */}
       <Sidebar
         className="bg-orange-900 text-white"

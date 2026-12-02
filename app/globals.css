@@ -32,6 +32,27 @@
   /* Additional suggestions for premium feel */
   --color-surface: #f8fafc;      /* Slate 50 */
   --color-border: #e2e8f0;       /* Slate 200 */
+
+  /* ---- Liquid Glass layer ---- */
+  --glass-blur: 20px;              /* mặc định; 12px cho dense, 28px cho landing */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.86);   /* nơi cần đọc chữ nhiều */
+  --glass-border: rgba(255, 255, 255, 0.55);      /* viền sáng mé trên */
+  --glass-border-outer: rgba(15, 23, 42, 0.08);   /* viền tối mảnh bao ngoài */
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.06);
+  --glass-shadow-md: 0 2px 6px rgba(15, 23, 42, 0.06), 0 12px 32px rgba(15, 23, 42, 0.10);
+  --glass-shadow-lg: 0 4px 12px rgba(15, 23, 42, 0.08), 0 24px 64px rgba(15, 23, 42, 0.14);
+  --glass-radius: 16px;
+  --glass-radius-lg: 22px;
+  --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Nền gradient nhẹ để glass có thứ để "làm mờ" */
+  --app-canvas:
+    radial-gradient(1200px 600px at 10% -10%, rgba(96, 139, 193, 0.18), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(238, 188, 33, 0.12), transparent 55%),
+    radial-gradient(800px 600px at 50% 110%, rgba(12, 60, 139, 0.10), transparent 60%),
+    #f6f8fb;
 }
 
 @theme {
@@ -63,4 +84,83 @@ body {
 .ml-72 {
   margin-left: var(--sidebar-width, 18rem) !important;
   transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* ==========================================================================
+   Liquid Glass — API dùng chung
+   Quy tắc: glass ở KHUNG (điều hướng), phẳng ở DỮ LIỆU (bảng, form).
+   Component chỉ gọi class ở đây, không tự viết backdrop-filter rải rác.
+   ========================================================================== */
+
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: var(--glass-highlight), var(--glass-shadow-md),
+              0 0 0 1px var(--glass-border-outer);
+  border-radius: var(--glass-radius);
+}
+
+/* Dùng cho sidebar/header nổi hẳn lên trên nội dung */
+.glass-strong {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+/* Panel trên nền tối (sidebar navy) — glass "tối" */
+.glass-dark {
+  background: rgba(8, 31, 71, 0.62);
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16),
+              0 8px 32px rgba(2, 8, 23, 0.32);
+}
+
+/* Nền toàn app — mọi trang nội bộ dùng */
+.app-canvas {
+  background: var(--app-canvas);
+  background-attachment: fixed;
+  min-height: 100dvh;
+}
+
+/* Bề mặt dữ liệu: phẳng, gần đục — table, form, danh sách */
+.surface-flat {
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow-sm);
+}
+
+/* Viền sáng mé trên — dùng cho card nổi (cần position: relative) */
+.glass-edge::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Focus ring — luôn hiện, không bao giờ outline: none */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* MES chạy 8 tiếng/ngày — tắt hết chuyển động khi user yêu cầu */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .glass, .glass-strong, .glass-dark {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--glass-bg-strong);
+  }
 }

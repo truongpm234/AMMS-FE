@@ -78,7 +78,7 @@ export default function LayoutManager({
       }}
     >
       <div 
-        className="bg-gray-50 min-h-screen"
+        className="app-canvas"
         style={{ 
           '--color-primary': '#1e3a8a', 
           '--color-primary-light': '#3b82f6', 

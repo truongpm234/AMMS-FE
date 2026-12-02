@@ -17,7 +17,7 @@ export default function HeaderSearch({ placeholder, className }: { placeholder: 
         <input
           type="search"
           id="default-search"
-          className=" w-full p-3 ps-10 text-sm text-gray-900  border-gray-300 rounded-md bg-gray-50  "
+          className="surface-flat w-full p-3 ps-10 text-sm text-slate-900 placeholder:text-slate-400 rounded-xl focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2"
           placeholder={placeholder}
           defaultValue={searchParams.get("query")?.toString()}
         />
