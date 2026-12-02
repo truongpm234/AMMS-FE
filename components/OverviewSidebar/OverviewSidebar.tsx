@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCustomer } from "@/context/CustomerContext";
 import { useAuth } from "@/lib/auth-context";
+import { getDashboardForRole } from "@/lib/roles";
 import {
     UserOutlined,
     SearchOutlined,
@@ -26,9 +27,26 @@ import Image from "next/image";
 export default function OverviewSidebar() {
     const [collapsed, setCollapsed] = useState(false);
     const { customer, isLoggedIn, isLoading, logout: customerLogout } = useCustomer();
-    const { logout: authLogout } = useAuth();
+    const { user: authUser, isAuthenticated, logout: authLogout } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
+
+    /*
+     * Sidebar này dùng chung cho khách hàng VÀ nhân viên nội bộ (mọi role đều
+     * xem được landing page). Trước đây chỉ đọc useCustomer() nên nhân viên đã
+     * đăng nhập vẫn thấy nút "Đăng nhập" — sai. Nay ưu tiên user nội bộ.
+     */
+    const isAnyLoggedIn = isLoggedIn || isAuthenticated;
+    const displayName = authUser?.full_name || customer?.name || "Người dùng";
+
+    /*
+     * Nhân viên nội bộ KHÔNG có hồ sơ ở /customer/profile (route đó chỉ cho
+     * roleid 5). Trước đây avatar luôn trỏ /customer/profile nên nhân viên bấm
+     * vào bị đá về dashboard — trải nghiệm gãy. Nay trỏ đúng dashboard của họ.
+     */
+    const profileHref = isAuthenticated
+        ? getDashboardForRole(authUser?.role_id)
+        : "/customer/profile";
 
     const handleLogout = () => {
         customerLogout();
@@ -158,19 +176,19 @@ export default function OverviewSidebar() {
             <div className="border-t border-gray-100 p-4">
                 {!isLoading && (
                     <>
-                        {isLoggedIn ? (
+                        {isAnyLoggedIn ? (
                             <div className={`flex items-center transition-all duration-300 ${collapsed ? "justify-center" : "gap-3"}`}>
-                                <Link href="/customer/profile">
+                                <Link href={profileHref}>
                                     <Avatar
                                         size="large"
                                         icon={<UserOutlined />}
-                                        className="bg-green-600 cursor-pointer hover:ring-2 hover:ring-green-300 transition-all border-2 border-white shadow-sm"
+                                        className="bg-[var(--color-primary)] cursor-pointer hover:ring-2 hover:ring-[var(--color-primary-light)] transition-all border-2 border-white shadow-sm"
                                     />
                                 </Link>
 
                                 <div className={`flex-1 overflow-hidden transition-all duration-300 ${collapsed ? "w-0 opacity-0" : "w-auto opacity-100"}`}>
-                                    <p className="text-sm font-semibold text-gray-900 truncate">
-                                        {customer?.name || "Khách hàng"}
+                                    <p className="text-sm font-semibold text-slate-900 truncate">
+                                        {displayName}
                                     </p>
                                     <button
                                         onClick={handleLogout}

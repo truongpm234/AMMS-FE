@@ -14,6 +14,7 @@ import {
 import { Doughnut, Line } from "react-chartjs-2";
 import * as signalR from "@microsoft/signalr";
 import envConfig from "@/lib/config";
+import http, { getErrorMessage } from "@/lib/httpAxios";
 
 ChartJS.register(ArcElement, CategoryScale, LinearScale, Tooltip, Legend, PointElement, LineElement);
 
@@ -52,6 +53,11 @@ export default function Dashboard() {
   const [machineSnapshot, setMachineSnapshot] = useState<any>(null);
   const [employees, setEmployees] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  /*
+   * Trước đây lỗi tải dữ liệu chỉ `console.error` — người dùng thấy toàn số 0
+   * và tưởng "chưa có dữ liệu", trong khi thật ra API đang lỗi. Nay hiện banner.
+   */
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<"requests" | "orders" | "machines" | "employees">("requests");
 
   const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
@@ -157,37 +163,40 @@ export default function Dashboard() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      // Fetch Requests (Yêu cầu báo giá)
-      const resReqs = await fetch(
-        `${envConfig.NEXT_API_ENDPOINT}/api/Requests/paged?page=1&pageSize=500`
+      setLoadError(null);
+      /*
+       * Dùng `http` (lib/httpAxios) thay vì `fetch()` trần.
+       *
+       * TRƯỚC ĐÂY: 2 request đầu gọi fetch() KHÔNG kèm header Authorization
+       *   -> BE luôn trả 401 -> `res.json()` ném SyntaxError (body rỗng)
+       *   -> catch nuốt lỗi -> dashboard hiện toàn số 0 mà không báo gì.
+       *   Người dùng tưởng "chưa có dữ liệu" trong khi thật ra là lỗi xác thực.
+       *
+       * `http` tự gắn Bearer token và tự redirect về /management-login khi 401.
+       */
+      const dataReqs = await http.get<{ data?: any[] }>(
+        "/api/Requests/paged?page=1&pageSize=500"
       );
-      const dataReqs = await resReqs.json();
-      setOrders((dataReqs.data || []).filter((o: any) => o.product_name));
+      setOrders((dataReqs?.data || []).filter((o: any) => o.product_name));
 
-      // Fetch Production Orders (Đơn hàng sản xuất)
-      const resOrders = await fetch(
-        `${envConfig.NEXT_API_ENDPOINT}/api/Orders/paged?page=1&pageSize=500`
+      const dataOrders = await http.get<{ data?: any[] }>(
+        "/api/Orders/paged?page=1&pageSize=500"
       );
-      const dataOrders = await resOrders.json();
-      setProdOrders(dataOrders.data || []);
+      setProdOrders(dataOrders?.data || []);
 
       // Fetch Machines
       try {
-        const resMachines = await fetch(
-          `${envConfig.NEXT_API_ENDPOINT}/api/Machine/get-all-machines`
+        const dataMachines = await http.get<any>("/api/Machine/get-all-machines");
+        setMachines(
+          Array.isArray(dataMachines) ? dataMachines : dataMachines?.data || []
         );
-        const dataMachines = await resMachines.json();
-        setMachines(Array.isArray(dataMachines) ? dataMachines : (dataMachines.data || []));
       } catch (err) {
         console.error("Lỗi fetch machines:", err);
       }
 
       // Fetch Machine Snapshot
       try {
-        const resSnapshot = await fetch(
-          `${envConfig.NEXT_API_ENDPOINT}/api/Machine/availability-snapshot`
-        );
-        const dataSnapshot = await resSnapshot.json();
+        const dataSnapshot = await http.get<any>("/api/Machine/availability-snapshot");
         setMachineSnapshot(dataSnapshot || null);
       } catch (err) {
         console.error("Lỗi fetch snapshot:", err);
@@ -195,14 +204,7 @@ export default function Dashboard() {
 
       // Fetch Employees
       try {
-        const token = localStorage.getItem("token");
-        const resUsers = await fetch(
-          `${envConfig.NEXT_API_ENDPOINT}/get-all-user`,
-          {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-          }
-        );
-        const dataUsers = await resUsers.json();
+        const dataUsers = await http.get<any>("/get-all-user");
         if (Array.isArray(dataUsers)) {
           setEmployees(dataUsers.filter((u: any) => u.role_id !== 5));
         }
@@ -211,6 +213,7 @@ export default function Dashboard() {
       }
     } catch (e) {
       console.error("Lỗi fetch dashboard data:", e);
+      setLoadError(getErrorMessage(e, "Không tải được dữ liệu dashboard."));
     } finally {
       setLoading(false);
     }
@@ -532,6 +535,29 @@ export default function Dashboard() {
 
   return (
     <div>
+      {/* Banner lỗi tải dữ liệu — tránh việc user tưởng "chưa có dữ liệu" */}
+      {loadError && (
+        <div
+          role="alert"
+          className="mb-6 flex items-start gap-3 rounded-xl border border-[rgba(239,68,68,0.25)] bg-[rgba(239,68,68,0.08)] px-4 py-3"
+        >
+          <span aria-hidden className="mt-0.5 text-[var(--color-danger)]">⚠</span>
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-[var(--color-danger-dark)]">
+              Không tải được dữ liệu dashboard
+            </p>
+            <p className="mt-0.5 text-xs text-slate-600">{loadError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchData}
+            className="shrink-0 rounded-lg border border-[rgba(239,68,68,0.3)] px-3 py-1.5 text-xs font-semibold text-[var(--color-danger-dark)] transition-colors hover:bg-[rgba(239,68,68,0.12)]"
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>

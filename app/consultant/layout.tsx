@@ -1,4 +1,7 @@
 "use client";
+
+import { clearAuthStorage, useAuth } from "@/lib/auth-context";
+import { ROLE_LABELS } from "@/lib/roles";
 import { consultantNavItems } from "@/components/sidebar/presets";
 import RoleHeader from "@/components/Header/RoleHeader";
 import Sidebar from "@/components/sidebar/Sidebar";
@@ -15,9 +18,15 @@ export default function LayoutConsultant({
 }) {
   const router = useRouter();
 
+  /*
+   * Tên + nhãn role lấy từ phiên đăng nhập THẬT (useAuth -> localStorage).
+   * Trước đây khối này hardcode ("Tư vấn") nên mọi tài khoản đều hiện
+   * cùng một tên trên header — sai với người dùng thật.
+   */
+  const { user } = useAuth();
   const userInfo = {
-    name: "Tư vấn viên",
-    role: "Tư vấn viên",
+    name: user?.full_name || "Tư vấn",
+    role: ROLE_LABELS[2],
   };
   const handleNavigate = (id: number, status?: string | null) => {
     if (!status) return;
@@ -66,9 +75,7 @@ export default function LayoutConsultant({
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT";
+    clearAuthStorage();
     router.push("/management-login");
   };
   return (

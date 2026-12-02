@@ -1,6 +1,8 @@
 "use client";
 import React, { useState } from "react";
 import { useCustomer } from "@/context/CustomerContext";
+import { useAuth } from "@/lib/auth-context";
+import { getDashboardForRole } from "@/lib/roles";
 import { UserOutlined, SearchOutlined, CloseOutlined } from "@ant-design/icons";
 import { Avatar, Button, Space } from "antd";
 import Link from "next/link";
@@ -10,7 +12,19 @@ import GooeyNav from "../Bits/GooeyNav";
 
 export default function Header() {
   const { customer, isLoggedIn, isLoading } = useCustomer();
+  const { user: authUser, isAuthenticated } = useAuth();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  /*
+   * Header landing hiển thị cho MỌI người (kể cả nhân viên nội bộ). Trước đây
+   * chỉ đọc useCustomer() nên nhân viên đã đăng nhập vẫn thấy nút "Đăng nhập".
+   */
+  const isAnyLoggedIn = isLoggedIn || isAuthenticated;
+  const displayName = authUser?.full_name || customer?.name || "Tài khoản";
+  /* Nhân viên nội bộ không có hồ sơ ở /customer/profile -> trỏ dashboard của họ. */
+  const profileHref = isAuthenticated
+    ? getDashboardForRole(authUser?.role_id)
+    : "/customer/profile";
 
   const navItems = [
     // { label: "Về chúng tôi", href: "/about" },
@@ -59,44 +73,46 @@ export default function Header() {
           {/* Mobile User Controls (Visible on small screens) */}
           <div className="flex items-center space-x-3 sm:hidden">
             {!isLoading && (
-              isLoggedIn ? (
-                <Link href="/customer/profile">
+              isAnyLoggedIn ? (
+                <Link href={profileHref}>
                   <Avatar
                     size="default"
                     icon={<UserOutlined />}
-                    className="bg-primary cursor-pointer hover:bg-green-700 transition-colors"
+                    className="bg-[var(--color-primary)] cursor-pointer hover:opacity-80 transition-opacity"
                   />
                 </Link>
               ) : (
                 <Link href="/login">
-                  <Button type="primary" size="small" ghost className="border-green-500 text-accent">
-                    Login
+                  <Button type="primary" size="small" ghost className="border-[var(--color-primary)] text-[var(--color-primary)]">
+                    Đăng nhập
                   </Button>
                 </Link>
               )
             )}
           </div>
           {/* right search */}
+          {/* Icon phải dùng màu tối: header nay là glass SÁNG, icon trắng sẽ vô hình */}
           <Button
             type="text"
-            icon={isSearchOpen ? <CloseOutlined style={{ color: 'white' }} /> : <SearchOutlined style={{ color: 'white' }} />}
+            icon={isSearchOpen ? <CloseOutlined /> : <SearchOutlined />}
             onClick={() => setIsSearchOpen(!isSearchOpen)}
-            className="flex items-center justify-center hover:bg-gray-800"
+            aria-label={isSearchOpen ? "Đóng tìm kiếm" : "Mở tìm kiếm"}
+            className="flex items-center justify-center text-slate-700 hover:bg-[rgba(12,60,139,0.06)]"
           />
 
           {/* Desktop User Controls */}
           <div className="hidden sm:flex justify-items-center items-center space-x-4">
             {!isLoading && (
-              isLoggedIn ? (
-                <Link href="/customer/profile">
+              isAnyLoggedIn ? (
+                <Link href={profileHref}>
                   <div className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity">
                     <Avatar
                       size="default"
                       icon={<UserOutlined />}
-                      className="bg-green-600"
+                      className="bg-[var(--color-primary)]"
                     />
-                    <span className="text-accent font-medium hidden lg:inline">
-                      {customer?.name?.split(' ').pop() || 'Tài khoản'}
+                    <span className="text-[var(--color-primary)] font-medium hidden lg:inline">
+                      {displayName.split(' ').pop()}
                     </span>
                   </div>
                 </Link>
@@ -106,7 +122,7 @@ export default function Header() {
                     <Button
                       type="primary"
                       ghost
-                      className="border-green-500 text-accent hover:border-green-400 hover:text-green-400"
+                      className="border-[var(--color-primary)] text-[var(--color-primary)] hover:border-[var(--color-primary-dark)] hover:text-[var(--color-primary-dark)]"
                     >
                       Đăng nhập
                     </Button>

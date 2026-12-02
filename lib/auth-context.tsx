@@ -83,3 +83,26 @@ export function useAuth() {
   }
   return context;
 }
+
+/**
+ * Xoá SẠCH mọi dấu vết đăng nhập khỏi trình duyệt.
+ *
+ * VÌ SAO CẦN HÀM NÀY:
+ *   Trước đây mỗi layout role tự viết 3 dòng xoá token/user/cookie. Chỉ cần
+ *   một layout quên một dòng là user "đăng xuất" xong vẫn còn token ->
+ *   middleware vẫn cho vào trang nội bộ. Gom về một chỗ để không thể lệch.
+ *
+ * LƯU Ý: KHÔNG xoá `sep490_customers_db` — đó là dữ liệu demo của khách
+ * hàng, không phải phiên đăng nhập.
+ */
+export function clearAuthStorage() {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+  } catch {
+    /* localStorage có thể bị chặn (chế độ riêng tư) — bỏ qua */
+  }
+  // Xoá cookie token (middleware đọc cookie này để chặn route).
+  document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT";
+}

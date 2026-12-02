@@ -329,6 +329,12 @@ export default function ProductionDetailPage() {
     formData.append("qty_good", finalQty.toString());
     formData.append("use_manual_input", "true");
 
+    /*
+     * Phải gắn Authorization — trước đây thiếu nên BE trả 401 và công nhân
+     * không tạo được mã QR hoàn thành công đoạn.
+     * KHÔNG set Content-Type: để trình duyệt tự sinh boundary cho FormData.
+     */
+    const token = localStorage.getItem("token");
     const res = await fetch(
       // BE.md mục 4.4 — POST /api/Tasks/qr (form-data, có file ảnh).
       // Base URL lấy từ envConfig thay vì đọc thẳng NEXT_PUBLIC_API_ENDPOINT
@@ -336,6 +342,7 @@ export default function ProductionDetailPage() {
       `${envConfig.NEXT_API_ENDPOINT}/api/Tasks/qr`,
       {
         method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
       }
     );
@@ -351,12 +358,16 @@ export default function ProductionDetailPage() {
   const handleQrScanned = async (scannedToken: string) => {
     try {
       setQrLoading(true);
+      const authToken = localStorage.getItem("token");
       const res = await fetch(
         // BE.md mục 4.4 — POST /api/Tasks/finish (form-data).
         `${envConfig.NEXT_API_ENDPOINT}/api/Tasks/finish`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          },
           body: JSON.stringify({ token: scannedToken }),
         }
       );

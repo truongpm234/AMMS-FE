@@ -1,5 +1,8 @@
 "use client";
 
+import { clearAuthStorage, useAuth } from "@/lib/auth-context";
+import { ROLE_LABELS } from "@/lib/roles";
+
 import Footer from "@/components/Footer/Footer";
 import { adminNavItems } from "@/components/sidebar/presets";
 import Sidebar from "@/components/sidebar/Sidebar";
@@ -16,15 +19,19 @@ export default function LayoutAdmin({
 }) {
   const router = useRouter();
 
+  /*
+   * Tên + nhãn role lấy từ phiên đăng nhập THẬT (useAuth -> localStorage).
+   * Trước đây khối này hardcode ("Admin") nên mọi tài khoản đều hiện
+   * cùng một tên trên header — sai với người dùng thật.
+   */
+  const { user } = useAuth();
   const userInfo = {
-    name: "Admin",
-    role: "Quản trị viên",
+    name: user?.full_name || "Admin",
+    role: ROLE_LABELS[1],
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT";
+    clearAuthStorage();
     router.push("/management-login");
   };
 

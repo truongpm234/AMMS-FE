@@ -12,7 +12,7 @@ export default function HeaderSearch({ placeholder, className }: { placeholder: 
     <form className={`h-auto mt-2 sm:mt-0 ${className || 'basis-full sm:basis-1/3'}`}>
       <div className="relative">
         <div className="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
-          <BsSearch className="fill-green-700" />
+          <BsSearch className="fill-[var(--color-primary)]" />
         </div>
         <input
           type="search"
@@ -24,7 +24,7 @@ export default function HeaderSearch({ placeholder, className }: { placeholder: 
         {!searchParams.get("query") || (
           <button
             type="reset"
-            className="text-white absolute end-2.5 bottom-2 bg-green-700 hover:bg-green-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-3 py-1  dark:focus:ring-blue-800"
+            className="text-white absolute end-2.5 bottom-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] font-medium rounded-lg text-sm px-3 py-1 transition-colors"
           >
             Xóa
           </button>

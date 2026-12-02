@@ -131,8 +131,14 @@ const FinishProduction: React.FC = () => {
   const fetchOrders = async () => {
     try {
       setLoading(true);
+      /*
+       * Phải gắn Authorization — trước đây gọi fetch() trần nên BE trả 401 và
+       * trang giao hàng luôn rỗng dù tài khoản kho có quyền.
+       */
+      const token = localStorage.getItem("token");
       const res = await fetch(
-        `${envConfig.NEXT_API_ENDPOINT}/api/Requests/paged?page=1&pageSize=500`
+        `${envConfig.NEXT_API_ENDPOINT}/api/Requests/paged?page=1&pageSize=500`,
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
       );
       if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
 

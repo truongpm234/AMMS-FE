@@ -108,10 +108,15 @@ export default function LoginPage() {
 
       const { jwt, role_id, user_id, full_name } = response;
 
-      // Lưu token cho middleware
+      /*
+       * Lưu token cho middleware. `secure` khi HTTPS để token không bị gửi
+       * qua kết nối http thường. Không dùng `httpOnly` được vì httpAxios ở
+       * client cần đọc token để gắn header Authorization.
+       */
       setCookie("token", jwt, {
         path: "/",
         sameSite: "lax",
+        secure: window.location.protocol === "https:",
         maxAge: 120 * 60,
       });
 
@@ -226,10 +231,11 @@ export default function LoginPage() {
 
       const role_id = Number(decoded.roleid);
 
-      // Lưu token
+      // Lưu token (xem giải thích cờ `secure` ở nhánh đăng nhập thường)
       setCookie("token", token, {
         path: "/",
         sameSite: "lax",
+        secure: window.location.protocol === "https:",
         maxAge: 120 * 60,
       });
 
@@ -361,7 +367,7 @@ export default function LoginPage() {
                             id="username"
                             type="text"
                             autoComplete="username"
-                            className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                            className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] focus:z-10 sm:text-sm"
                             placeholder="Tên đăng nhập"
                             onFocus={() => clearErrors("username")}
                           />
@@ -381,7 +387,7 @@ export default function LoginPage() {
                             id="email"
                             type="email"
                             autoComplete="email"
-                            className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                            className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] focus:z-10 sm:text-sm"
                             placeholder="Email"
                             onFocus={() => clearErrors("email")}
                           />
@@ -402,7 +408,7 @@ export default function LoginPage() {
                         id="password"
                         type="password"
                         autoComplete="current-password"
-                        className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+                        className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] focus:z-10 sm:text-sm"
                         placeholder="Mật khẩu"
                         onFocus={() => clearErrors("password")}
                       />
@@ -424,7 +430,7 @@ export default function LoginPage() {
                     {/* <button
                       type="button"
                       onClick={toggleLoginMethod}
-                      className="text-sm text-indigo-600 hover:text-indigo-500"
+                      className="text-sm text-[var(--color-primary)] hover:text-[var(--color-primary-dark)]"
                     >
                       {loginMethod === "username"
                         ? "↪ Đăng nhập bằng Email?"
@@ -433,7 +439,7 @@ export default function LoginPage() {
 
                     <a
                       href="/forgot-password"
-                      className="text-sm text-indigo-600 hover:text-indigo-500"
+                      className="text-sm text-[var(--color-primary)] hover:text-[var(--color-primary-dark)]"
                     >
                       Quên mật khẩu?
                     </a>
@@ -443,7 +449,7 @@ export default function LoginPage() {
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--color-primary)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                       {isLoading ? (
                         <>
@@ -506,7 +512,7 @@ export default function LoginPage() {
                       Chưa có tài khoản?{" "}
                       <a
                         href="/register"
-                        className="font-medium text-indigo-600 hover:text-indigo-500"
+                        className="font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-dark)]"
                       >
                         Đăng ký ngay
                       </a>

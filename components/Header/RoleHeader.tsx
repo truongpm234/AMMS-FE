@@ -6,6 +6,7 @@ import { UserOutlined, SettingOutlined, LogoutOutlined } from "@ant-design/icons
 import NotificationPanel from "@/components/notifications/NotificationPanel";
 import { useNotifications } from "@/hooks/useNotifications";
 import envConfig from "@/lib/config";
+import { ROLE_LABELS, ROLE_NAMES, normalizeRoleId } from "@/lib/roles";
 
 interface RoleHeaderProps {
   userInfo?: {
@@ -55,7 +56,6 @@ export default function RoleHeader({
 
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
-
   const {
     notifications,
     unreadCount,
@@ -65,7 +65,14 @@ export default function RoleHeader({
     clearAll,
   } = useNotifications({
     hubUrl: HUB_URL,
-    role: userInfo?.role ?? "",          // ← bắt buộc, dùng để filter
+    /*
+     * `role` phải là TÊN role dạng chuỗi (SignalR JoinByRole + API
+     * Notification.staff-get-noti?role=). Trước đây lấy `userInfo.role` —
+     * đó là NHÃN TIẾNG VIỆT ("Quản lý", "Quản trị viên") nên BE không khớp
+     * được group nào và thông báo realtime không bao giờ tới.
+     * Nay suy ra từ role_id thật trong localStorage qua ROLE_NAMES.
+     */
+    role: ROLE_NAMES[normalizeRoleId(localUser?.role_id)] ?? "",
     roleId: localUser?.role_id,
     userId: localUser?.user_id,
     accessToken,
@@ -75,6 +82,10 @@ export default function RoleHeader({
       console.log("[Notification]", n);
     },
   });
+
+  /* Nhãn role hiển thị: ưu tiên role_id thật, fallback về prop của layout. */
+  const roleLabel =
+    ROLE_LABELS[normalizeRoleId(localUser?.role_id)] || userInfo?.role || "Công ty in ấn";
 
   const menuItems = [
     { key: "profile", label: "Hồ sơ cá nhân", icon: <UserOutlined /> },
@@ -124,7 +135,7 @@ export default function RoleHeader({
                 {localUser?.full_name || userInfo?.name || "Người dùng"}
               </p>
               <p className="text-[11px] uppercase tracking-wider font-medium mt-0.5 text-slate-500">
-                {userInfo?.role || "Công ty in ấn"}
+                {roleLabel}
               </p>
             </div>
             <Avatar
