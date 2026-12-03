@@ -3,7 +3,7 @@
 import { CloseCircleOutlined, HomeOutlined } from '@ant-design/icons'
 import { Button, Typography } from 'antd'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const { Title, Text } = Typography
 
@@ -34,7 +34,15 @@ function createParticles(count: number): Particle[] {
 
 export default function PaymentCancelPage() {
   const [showContent, setShowContent] = useState(false)
-  const particles = useMemo(() => createParticles(PARTICLE_COUNT), [])
+  /*
+   * Khởi tạo lazy: chỉ sinh particle khi chạy ở client.
+   * - Trên server `typeof window === "undefined"` -> trả [] -> HTML SSR ổn định.
+   * - Ở client, initializer chạy đúng 1 lần trước lần render đầu -> không cần
+   *   setState trong useEffect (tránh cascading render và hydration mismatch).
+   */
+  const [particles] = useState<Particle[]>(() =>
+    typeof window === "undefined" ? [] : createParticles(PARTICLE_COUNT)
+  )
 
   useEffect(() => {
     const timer = setTimeout(() => setShowContent(true), 200)

@@ -3,14 +3,14 @@
 import { CloseCircleOutlined, HomeOutlined } from '@ant-design/icons'
 import { Button, Typography } from 'antd'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const { Title, Text } = Typography
 
 /*
- * Particle trang trí nền. Tính một lần khi mount (useMemo) thay vì gọi
- * Math.random() trong JSX — nếu tính trong render thì mỗi lần re-render
- * vị trí particle nhảy loạn, đồng thời lệch giữa server và client.
+ * Particle trang trí nền. Tạo SAU khi mount (useEffect) chứ không phải trong
+ * render/useMemo: useMemo vẫn chạy ở lần render SSR trên server rồi chạy lại
+ * với seed khác ở client -> React báo hydration mismatch và render lại cây.
  */
 const PARTICLE_COUNT = 12
 
@@ -34,7 +34,15 @@ function createParticles(count: number): Particle[] {
 
 export default function RejectDealSuccess() {
   const [showContent, setShowContent] = useState(false)
-  const particles = useMemo(() => createParticles(PARTICLE_COUNT), [])
+  /*
+   * Khởi tạo lazy: chỉ sinh particle khi chạy ở client.
+   * - Trên server `typeof window === "undefined"` -> trả [] -> HTML SSR ổn định.
+   * - Ở client, initializer chạy đúng 1 lần trước lần render đầu -> không cần
+   *   setState trong useEffect (tránh cascading render và hydration mismatch).
+   */
+  const [particles] = useState<Particle[]>(() =>
+    typeof window === "undefined" ? [] : createParticles(PARTICLE_COUNT)
+  )
 
   useEffect(() => {
     const timer = setTimeout(() => setShowContent(true), 200)

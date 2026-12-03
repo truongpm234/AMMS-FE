@@ -124,12 +124,24 @@ export default function PurchaseManagement() {
     queryFn: async () => {
       try {
         const response = await purchasesApi.getList(1, 100);
-        return response.data;
+        /*
+         * BE có thể trả `data` là mảng, hoặc bọc trong { items } / { orders }.
+         * Trước đây trả thẳng `response.data` nên khi BE đổi shape (hoặc trả
+         * null) thì `poData.filter(...)` ở phần render ném
+         * "Cannot read properties of undefined (reading 'filter')" và cả
+         * trang trắng. Luôn chuẩn hoá về mảng.
+         */
+        const raw: any = response?.data;
+        if (Array.isArray(raw)) return raw;
+        if (Array.isArray(raw?.items)) return raw.items;
+        if (Array.isArray(raw?.orders)) return raw.orders;
+        return [];
       } catch (error) {
         console.error("Error fetching purchase orders:", error);
         return [];
       }
     },
+    initialData: [],
   });
 
   const { data: allMaterials = [], isPending: allMaterialLoading, refetch: refetchAllMaterials } = useQuery({
@@ -137,8 +149,8 @@ export default function PurchaseManagement() {
     queryFn: async () => {
       try {
         const response = await materialsApi.getAll();
-        //Chì lấy is_buy = false
-        return response.data.filter((m: any) => m.is_buy === false);
+        // Chỉ lấy is_buy = false. `?? []` để không ném khi BE trả null.
+        return (response?.data ?? []).filter((m: any) => m.is_buy === false);
       } catch (error) {
         console.error("Error fetching purchase orders:", error);
         return [];
@@ -152,8 +164,8 @@ export default function PurchaseManagement() {
     queryFn: async () => {
       try {
         const response = await materialsApi.getListMissingMaterial(1, 100);
-        //Chì lấy is_buy = false
-        return response.data.filter((m: any) => m.is_buy === false);
+        // Chỉ lấy is_buy = false. `?? []` để không ném khi BE trả null.
+        return (response?.data ?? []).filter((m: any) => m.is_buy === false);
       } catch (error) {
         console.error("Error fetching purchase orders:", error);
         return [];

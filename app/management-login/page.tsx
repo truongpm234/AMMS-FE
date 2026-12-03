@@ -140,8 +140,13 @@ export default function ManagementLoginPage() {
              * Redirect theo role — dùng ROLE_LOGIN_REDIRECTS (lib/roles.ts).
              * Trước đây là switch/case 1,2,3,4,5,6,7,18 hardcode tại đây và
              * lặp lại ở login/page.tsx + proxy.ts.
+             *
+             * Fallback KHÔNG được là "/management-login": nếu BE phát roleid
+             * lạ (vd 7 trước khi khai báo), redirect về chính trang login sẽ
+             * khiến form kẹt ở "Đang đăng nhập..." vĩnh viễn. Đẩy về "/" để
+             * người dùng vẫn thấy trang chủ và điều hướng tiếp được.
              */
-            router.replace(ROLE_LOGIN_REDIRECTS[role_id] ?? "/management-login");
+            router.replace(ROLE_LOGIN_REDIRECTS[role_id] ?? "/");
 
         } catch (err: any) {
             console.error("Login error:", err);
@@ -225,7 +230,7 @@ export default function ManagementLoginPage() {
             });
 
             // Redirect giống login thường — mapping tập trung ở lib/roles.ts
-            router.replace(ROLE_LOGIN_REDIRECTS[role_id] ?? "/management-login");
+            router.replace(ROLE_LOGIN_REDIRECTS[role_id] ?? "/");
 
         } catch (err) {
             console.error("Google login error:", err);

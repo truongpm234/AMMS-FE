@@ -85,10 +85,22 @@ function PaymentContent() {
     }
   }, [])
 
+  /*
+   * BE yêu cầu Authorization cho các endpoint PayOS. Trước đây gọi fetch trần
+   * nên khách đã đăng nhập vẫn nhận 401 và trang thanh toán không tải được.
+   * Gắn token khi có; khách chưa đăng nhập vẫn gọi được nếu BE cho anonymous.
+   */
+  const authHeaders = useCallback((): Record<string, string> => {
+    const token =
+      typeof window !== 'undefined' ? localStorage.getItem('token') : null
+    return token ? { Authorization: `Bearer ${token}` } : {}
+  }, [])
+
   const checkStatus = useCallback(async () => {
     try {
       const res = await fetch(
-        `${envConfig.NEXT_API_ENDPOINT}/api/Orders/payos/remaining-status-by-order-id?order_id=${ORDER_ID}`
+        `${envConfig.NEXT_API_ENDPOINT}/api/Orders/payos/remaining-status-by-order-id?order_id=${ORDER_ID}`,
+        { headers: authHeaders() }
       )
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data: PaymentStatus = await res.json()
@@ -123,7 +135,7 @@ function PaymentContent() {
     } catch (e) {
       console.error('Polling error:', e)
     }
-  }, [ORDER_ID, router, stopPolling])
+  }, [ORDER_ID, router, stopPolling, authHeaders])
 
   useEffect(() => {
     // khách đã huỷ trên PayOS thì không tạo link mới, không polling
@@ -133,7 +145,8 @@ function PaymentContent() {
       try {
         // 1. Gọi API tạo link thanh toán
         const initRes = await fetch(
-          `${envConfig.NEXT_API_ENDPOINT}/api/Orders/create-payos-remaining-link/${ORDER_ID}`
+          `${envConfig.NEXT_API_ENDPOINT}/api/Orders/create-payos-remaining-link/${ORDER_ID}`,
+          { headers: authHeaders() }
         )
         if (!initRes.ok) throw new Error(`HTTP ${initRes.status}`)
         const initData: PaymentInitData = await initRes.json()
@@ -141,7 +154,8 @@ function PaymentContent() {
 
         // 2. Gọi API check status (giữ nguyên logic cũ)
         const res = await fetch(
-          `${envConfig.NEXT_API_ENDPOINT}/api/Orders/payos/remaining-status-by-order-id?order_id=${ORDER_ID}`
+          `${envConfig.NEXT_API_ENDPOINT}/api/Orders/payos/remaining-status-by-order-id?order_id=${ORDER_ID}`,
+          { headers: authHeaders() }
         )
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const data: PaymentStatus = await res.json()
@@ -182,7 +196,7 @@ function PaymentContent() {
 
     init()
     return () => stopPolling()
-  }, [ORDER_ID, checkStatus, generateQR, stopPolling])
+  }, [ORDER_ID, checkStatus, generateQR, stopPolling, authHeaders])
 
   const formatVND = (n: number) =>
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(n)

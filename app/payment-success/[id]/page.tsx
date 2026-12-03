@@ -101,11 +101,27 @@ export default function PaymentSuccess() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        /*
+         * BE yêu cầu Authorization cho /api/Orders/detail và
+         * /api/Requests/get-cost-estimate. Trước đây gọi fetch trần nên khách
+         * đã đăng nhập vẫn nhận 401 và trang chỉ hiện "Không thể tải thông tin
+         * đơn hàng". Gắn token khi có; khách chưa đăng nhập vẫn gọi được nếu
+         * BE cho phép anonymous.
+         */
+        const token =
+          typeof window !== "undefined" ? localStorage.getItem("token") : null;
+        const authHeaders: Record<string, string> = token
+          ? { Authorization: `Bearer ${token}` }
+          : {};
+
         const [orderRes, estimateRes] = await Promise.all([
-          fetch(`${envConfig.NEXT_API_ENDPOINT}/api/Orders/detail/${orderId}`),
-          fetch(`${envConfig.NEXT_API_ENDPOINT}/api/Requests/get-cost-estimate/${orderId}`),
-          //fetch(`https://localhost:7109/api/Orders/detail/${orderId}`),
-          //fetch(`https://localhost:7109/api/Requests/get-cost-estimate/${orderId}`)
+          fetch(`${envConfig.NEXT_API_ENDPOINT}/api/Orders/detail/${orderId}`, {
+            headers: authHeaders,
+          }),
+          fetch(
+            `${envConfig.NEXT_API_ENDPOINT}/api/Requests/get-cost-estimate/${orderId}`,
+            { headers: authHeaders }
+          ),
         ]);
 
         if (!orderRes.ok || !estimateRes.ok) {
@@ -119,7 +135,10 @@ export default function PaymentSuccess() {
         setEstimate(estimateData);
 
         try {
-          const payosRes = await fetch(`${envConfig.NEXT_API_ENDPOINT}/api/Orders/create-payos-remaining-link/${orderId}`);
+          const payosRes = await fetch(
+            `${envConfig.NEXT_API_ENDPOINT}/api/Orders/create-payos-remaining-link/${orderId}`,
+            { headers: authHeaders }
+          );
           if (payosRes.ok) {
             const pData = await payosRes.json();
             setPayosData(pData);

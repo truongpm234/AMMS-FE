@@ -161,8 +161,8 @@ export default function PurchaseManagement() {
     queryFn: async () => {
       try {
         const response = await materialsApi.getListMissingMaterial(1, 100);
-        //Chì lấy is_buy = false và is_active = true
-        return response.data.filter((m: any) => !m.file_purpose && m.is_active === true);
+        // Chỉ lấy is_buy = false và is_active = true. `?? []` tránh ném khi BE trả null.
+        return (response?.data ?? []).filter((m: any) => !m.file_purpose && m.is_active === true);
       } catch (error) {
         console.error("Error fetching purchase orders:", error);
         return [];

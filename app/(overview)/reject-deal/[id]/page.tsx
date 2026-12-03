@@ -24,6 +24,32 @@ import { getErrorMessage } from "@/lib/httpAxios";
 const { Title, Text } = Typography
 const { TextArea } = Input
 
+/*
+ * Particle trang trí nền. Tạo SAU khi mount (useEffect) chứ không gọi
+ * Math.random() trực tiếp trong JSX: giá trị random khác nhau giữa lần render
+ * SSR trên server và lần hydrate ở client -> React báo hydration mismatch,
+ * đồng thời vị trí particle nhảy loạn sau mỗi lần re-render.
+ */
+const PARTICLE_COUNT = 12
+
+type Particle = {
+  left: string
+  top: string
+  animationDelay: string
+  animationDuration: string
+  fontSize: string
+}
+
+function createParticles(count: number): Particle[] {
+  return Array.from({ length: count }, () => ({
+    left: `${10 + Math.random() * 80}%`,
+    top: `${10 + Math.random() * 80}%`,
+    animationDelay: `${Math.random() * 3}s`,
+    animationDuration: `${4 + Math.random() * 2}s`,
+    fontSize: `${12 + Math.random() * 16}px`,
+  }))
+}
+
 function RejectDealContent() {
   const router = useRouter();
   const params = useParams();
@@ -31,6 +57,16 @@ function RejectDealContent() {
   // const searchParams = useSearchParams();
   // const orderId = searchParams.get('id');
   // const token = searchParams.get('token');
+
+  /*
+   * Khởi tạo lazy: chỉ sinh particle khi chạy ở client.
+   * - Trên server `typeof window === "undefined"` -> trả [] -> HTML SSR ổn định.
+   * - Ở client, initializer chạy đúng 1 lần trước lần render đầu -> không cần
+   *   setState trong useEffect (tránh cascading render và hydration mismatch).
+   */
+  const [particles] = useState<Particle[]>(() =>
+    typeof window === "undefined" ? [] : createParticles(PARTICLE_COUNT)
+  );
 
   const [selectedReason, setSelectedReason] = useState("");
   const [otherReason, setOtherReason] = useState("");
@@ -121,17 +157,11 @@ function RejectDealContent() {
 
       {/* Floating particles */}
       <div className="absolute inset-0 pointer-events-none">
-        {[...Array(12)].map((_, i) => (
+        {particles.map((p, i) => (
           <div
             key={i}
             className="absolute animate-float text-gray-300 opacity-40"
-            style={{
-              left: `${10 + Math.random() * 80}%`,
-              top: `${10 + Math.random() * 80}%`,
-              animationDelay: `${Math.random() * 3}s`,
-              animationDuration: `${4 + Math.random() * 2}s`,
-              fontSize: `${12 + Math.random() * 16}px`,
-            }}
+            style={p}
           >
             ✕
           </div>

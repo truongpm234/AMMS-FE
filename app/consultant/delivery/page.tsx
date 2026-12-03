@@ -120,8 +120,16 @@ export default function DeliveryPage() {
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
+      /*
+       * Phải gắn Authorization — trước đây chỉ gửi header accept nên BE trả 401
+       * và trang luôn hiện "Không thể tải danh sách đơn hàng".
+       */
+      const token = localStorage.getItem("token");
       const response = await fetch(`${API_URL}?page=1&pageSize=500`, {
-        headers: { accept: "*/*" },
+        headers: {
+          accept: "*/*",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
       });
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);

@@ -31,6 +31,12 @@ const { Title, Text } = Typography
 
 export default function CustomerOrderPage() {
   const [form] = Form.useForm()
+  /*
+   * Đánh dấu <Form> đã mount chưa. Trang có nhánh early-return "Đang tải..."
+   * nên effect điền dữ liệu có thể chạy khi <Form> chưa tồn tại -> antd cảnh
+   * báo "Instance created by useForm is not connected to any Form element".
+   */
+  const [formMounted, setFormMounted] = useState(false)
   // const { addOrder } = useProduction()
   const { customer, isLoggedIn, isLoading, getDefaultAddress } = useCustomer()
   const { user, isAuthenticated } = useAuth()
@@ -46,16 +52,39 @@ export default function CustomerOrderPage() {
   const [useNewAddress, setUseNewAddress] = useState(false)
   const [newMapAddress, setNewMapAddress] = useState<AddressResult | undefined>(undefined)
 
-  // Redirect if not logged in
+  /*
+   * Guard đăng nhập phải chấp nhận CẢ HAI nguồn:
+   *   - `isLoggedIn`  : khách đăng nhập qua /login (CustomerContext).
+   *   - `isAuthenticated`: tài khoản đăng nhập qua /management-login (AuthContext).
+   * Trước đây chỉ xét `isLoggedIn`, nên tài khoản customer đăng nhập ở
+   * /management-login bị đẩy sang /login, rồi proxy thấy đã có token lại đá
+   * ngược về /customer/profile -> không bao giờ vào được trang đặt đơn.
+   */
   useEffect(() => {
-    if (!isLoading && !isLoggedIn) {
+    if (!isLoading && !isLoggedIn && !isAuthenticated) {
       router.push('/login')
     }
-  }, [isLoading, isLoggedIn, router])
+  }, [isLoading, isLoggedIn, isAuthenticated, router])
+
+  /*
+   * <Form> chỉ được render khi đã qua nhánh "Đang tải..." và chưa isSuccess.
+   * Bật cờ sau khi các điều kiện đó thoả để effect điền dữ liệu chạy lại.
+   */
+  useEffect(() => {
+    if (!isLoading && !isSuccess) setFormMounted(true)
+  }, [isLoading, isSuccess])
 
   // Pre-fill customer info and default address
   useEffect(() => {
     const fetchUserData = async () => {
+      /*
+       * Chỉ set giá trị khi <Form> đã mount. Trước đây effect chạy ngay sau
+       * render đầu, trong khi trang còn đang ở nhánh "Đang tải..." (chưa render
+       * <Form>) -> antd cảnh báo "Instance created by useForm is not connected
+       * to any Form element" và giá trị điền sẵn có thể bị mất.
+       */
+      if (!formMounted) return;
+
       if (isAuthenticated && user?.user_id) {
         try {
           const res = await authApiRequest.getUserById(user.user_id);
@@ -87,7 +116,7 @@ export default function CustomerOrderPage() {
     };
     
     fetchUserData();
-  }, [customer, form, getDefaultAddress, isAuthenticated, user])
+  }, [customer, form, getDefaultAddress, isAuthenticated, user, formMounted])
 
   const normFile = (e: any) => {
     if (Array.isArray(e)) return e
@@ -156,7 +185,14 @@ export default function CustomerOrderPage() {
     setIsSuccess(true)
   }
 
-  if (isLoading || !customer) {
+  /*
+   * Chỉ chờ khi CustomerContext còn đang load. Trước đây điều kiện là
+   * `isLoading || !customer` nên tài khoản đăng nhập qua /management-login
+   * (không có customer trong CustomerContext) bị kẹt vĩnh viễn ở "Đang tải...".
+   * Nay: nếu đã xác thực qua AuthContext thì vẫn render form (dữ liệu lấy từ
+   * /get-user-by-id trong effect phía trên).
+   */
+  if (isLoading || (!customer && !isAuthenticated)) {
     return (
       <div className='min-h-screen flex items-center justify-center'>
         <div className='text-gray-500'>Đang tải...</div>
@@ -180,10 +216,16 @@ export default function CustomerOrderPage() {
                 onClick={() => {
                   setIsSuccess(false)
                   form.resetFields()
+                  /*
+                   * `customer` có thể là null khi tài khoản đăng nhập qua
+                   * /management-login (AuthContext) thay vì /login
+                   * (CustomerContext) — trước đây truy cập thẳng
+                   * `customer.name` nên nút "Đặt đơn khác" ném TypeError.
+                   */
                   form.setFieldsValue({
-                    customerName: customer.name,
-                    phone: customer.phone,
-                    email: customer.email,
+                    customerName: customer?.name ?? user?.full_name ?? '',
+                    phone: customer?.phone ?? '',
+                    email: customer?.email ?? '',
                   })
                   setFileList([])
                 }}
@@ -210,7 +252,7 @@ export default function CustomerOrderPage() {
             Đặt In Nhanh
           </Title>
           <Text type='secondary'>
-            Xin chào <strong>{customer.name}</strong>! Thông tin của bạn đã được điền sẵn.
+            Xin chào <strong>{customer?.name ?? user?.full_name ?? 'bạn'}</strong>! Thông tin của bạn đã được điền sẵn.
           </Text>
         </div>
 
@@ -269,7 +311,7 @@ export default function CustomerOrderPage() {
                     {!useNewAddress ? (
                       // Select from saved addresses
                       <>
-                        {customer.addresses && customer.addresses.length > 0 ? (
+                        {customer?.addresses && customer.addresses.length > 0 ? (
                           <Select
                             className='w-full'
                             value={selectedAddressId}

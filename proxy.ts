@@ -6,6 +6,7 @@ import {
   isPublicPath,
   normalizeRoleId,
   requiredRoleForPath,
+  roleMatches,
   ROLE_DASHBOARDS,
 } from '@/lib/roles'
 
@@ -82,7 +83,11 @@ export function proxy(request: NextRequest) {
        RBAC — luật chặn lấy từ ROUTE_ROLE_GUARDS (lib/roles.ts)
        ========================= */
     const requiredRole = requiredRoleForPath(pathname)
-    if (requiredRole !== null && roleId !== requiredRole) {
+    /*
+     * roleMatches thay vì so sánh `!==` trần: BE phát roleid 7 cho công nhân
+     * trong khi ROUTE_ROLE_GUARDS khai báo 6 -> công nhân bị đá sang /403.
+     */
+    if (requiredRole !== null && !roleMatches(roleId, requiredRole)) {
       return NextResponse.redirect(new URL('/403', request.url))
     }
 

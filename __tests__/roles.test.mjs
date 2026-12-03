@@ -19,6 +19,7 @@ import {
   requiredRoleForPath,
   normalizeRoleId,
   getDashboardForRole,
+  roleMatches,
   ROLE,
   ROLE_DASHBOARDS,
 } from "../lib/roles.ts";
@@ -61,12 +62,12 @@ test("requiredRoleForPath — guard theo role", () => {
   assert.equal(requiredRoleForPath("/admin/users"), ROLE.ADMIN);
   assert.equal(requiredRoleForPath("/consultant"), ROLE.CONSULTANT);
   assert.equal(requiredRoleForPath("/manager/orders"), ROLE.MANAGER);
-  assert.equal(requiredRoleForPath("/general-manager"), ROLE.MANAGER);
+  assert.equal(requiredRoleForPath("/general-manager"), ROLE.GENERAL_MANAGER);
   assert.equal(requiredRoleForPath("/warehouse/stock"), ROLE.WAREHOUSE);
   assert.equal(requiredRoleForPath("/inventory"), ROLE.WAREHOUSE);
   assert.equal(requiredRoleForPath("/materials-manager"), ROLE.WAREHOUSE);
-  assert.equal(requiredRoleForPath("/staff"), ROLE.STAFF);
-  assert.equal(requiredRoleForPath("/productions-manager"), ROLE.STAFF);
+  assert.equal(requiredRoleForPath("/staff"), ROLE.STAFF_RALO);
+  assert.equal(requiredRoleForPath("/productions-manager"), ROLE.PRODUCTION_MANAGER);
 });
 
 test("requiredRoleForPath — route khách hàng không có guard riêng", () => {
@@ -103,7 +104,42 @@ test("getDashboardForRole — mọi role BE đều có dashboard", () => {
   assert.equal(getDashboardForRole(3), "/manager");
   assert.equal(getDashboardForRole(4), "/warehouse");
   assert.equal(getDashboardForRole(5), "/customer/profile");
-  assert.equal(getDashboardForRole(6), "/staff");
+  // 6 = production manager (printer1..7), KHÔNG phải staff.
+  assert.equal(getDashboardForRole(6), "/productions-manager");
+  // 7..15 = công nhân từng công đoạn -> đều vào /staff.
+  for (const staffRole of [7, 8, 9, 10, 11, 12, 13, 14, 15]) {
+    assert.equal(
+      getDashboardForRole(staffRole),
+      "/staff",
+      "role " + staffRole + " phải vào /staff"
+    );
+  }
+  assert.equal(getDashboardForRole(16), "/");
+  assert.equal(getDashboardForRole(17), "/inventory");
+  assert.equal(getDashboardForRole(18), "/general-manager");
+  for (const deptRole of [19, 20, 21]) {
+    assert.equal(getDashboardForRole(deptRole), "/");
+  }
+});
+
+test("roleMatches — role tương đương được chấp nhận", () => {
+  // Mọi công nhân công đoạn đều qua được guard /staff (yêu cầu STAFF_RALO = 7).
+  for (const staffRole of [7, 8, 9, 10, 11, 12, 13, 14, 15]) {
+    assert.equal(
+      roleMatches(staffRole, ROLE.STAFF_RALO),
+      true,
+      "role " + staffRole + " phải qua guard /staff"
+    );
+  }
+  // Manager <-> General Manager dùng chung khu vực kế hoạch.
+  assert.equal(roleMatches(ROLE.GENERAL_MANAGER, ROLE.MANAGER), true);
+  assert.equal(roleMatches(ROLE.MANAGER, ROLE.GENERAL_MANAGER), true);
+  // Warehouse <-> Material manager dùng chung khu vực kho.
+  assert.equal(roleMatches(ROLE.MATERIAL_MANAGER, ROLE.WAREHOUSE), true);
+  // Không được vượt quyền sang khu vực khác.
+  assert.equal(roleMatches(ROLE.STAFF_RALO, ROLE.ADMIN), false);
+  assert.equal(roleMatches(ROLE.CUSTOMER, ROLE.MANAGER), false);
+  assert.equal(roleMatches(ROLE.PRODUCTION_MANAGER, ROLE.STAFF_RALO), false);
 });
 
 test("getDashboardForRole — role lạ trả về trang chủ", () => {

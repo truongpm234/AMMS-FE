@@ -417,7 +417,9 @@ export default function ConsultantOrdersPage() {
           <Table
             columns={columns}
             dataSource={filteredOrders}
-            rowKey="id"
+            /* Order dùng `order_id`, KHÔNG có field `id` — rowKey="id" trả undefined
+               cho mọi dòng, gây warning "unique key prop" và lỗi khi sort/chọn dòng. */
+            rowKey="order_id"
             pagination={{ pageSize: 10 }}
           />
         </Card>

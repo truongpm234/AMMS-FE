@@ -4,8 +4,8 @@ import { useProduction } from "@/context/ProductionContext";
 import { showErrorToast, showInfoToast, showSuccessToast } from "@/utils/toastService";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { BiPackage } from "react-icons/bi";
 import {
   BsBook,
@@ -20,7 +20,18 @@ import {
 import { FiZap } from "react-icons/fi";
 
 export default function ProductionScheduling() {
-  redirect("/warehouse/inventory");
+  /*
+   * `redirect()` của next/navigation KHÔNG dùng được trong client component
+   * ("use client") — nó chỉ throw ở server. Trước đây gọi trực tiếp nên trang
+   * render toàn bộ UI rồi mới lỗi, và sau khi login bằng tài khoản kho
+   * (roleid 4) người dùng bị kẹt ở /management-login thay vì sang /warehouse.
+   * Dùng useRouter().replace trong useEffect là cách đúng cho client.
+   */
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/warehouse/inventory");
+  }, [router]);
+
   const queryClient = useQueryClient();
 
   const {

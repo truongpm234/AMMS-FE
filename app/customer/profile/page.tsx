@@ -179,12 +179,18 @@ export default function CustomerProfilePage() {
   const [editingAddress, setEditingAddress] = useState<ShippingAddress | null>(null)
   const [mapAddressValue, setMapAddressValue] = useState<AddressResult | undefined>(undefined)
 
-  // Redirect if not logged in
+  /*
+   * Guard đăng nhập phải chấp nhận CẢ HAI nguồn:
+   *   - `isLoggedIn`     : khách đăng nhập qua /login (CustomerContext).
+   *   - `isAuthenticated`: tài khoản đăng nhập qua /management-login (AuthContext).
+   * Trước đây chỉ xét `isLoggedIn` nên tài khoản customer đăng nhập ở
+   * /management-login bị đẩy sang /login rồi proxy đá ngược về đây -> vòng lặp.
+   */
   useEffect(() => {
-    if (!isLoading && !isLoggedIn) {
+    if (!isLoading && !isLoggedIn && !isAuthenticated) {
       router.push('/login')
     }
-  }, [isLoading, isLoggedIn, router])
+  }, [isLoading, isLoggedIn, isAuthenticated, router])
 
   // Thay vì useEffect + state, dùng useMemo để tính toán trực tiếp
   const myOrders = useMemo(() => {
@@ -337,10 +343,14 @@ export default function CustomerProfilePage() {
   const orderColumns = [
     {
       title: 'Mã Đơn',
-      dataIndex: 'id',
-      key: 'id',
+      /* Order dùng `order_id` — trước đây dataIndex 'id' luôn undefined nên cột
+         hiện "#undefined" và rowKey trùng nhau. */
+      dataIndex: 'order_id',
+      key: 'order_id',
       render: (text: string) => (
-        <span className='font-mono text-gray-500'>#{text.split('-')[1]}</span>
+        <span className='font-mono text-gray-500'>
+          #{String(text ?? '').split('-')[1] ?? text}
+        </span>
       ),
     },
     {
@@ -382,7 +392,13 @@ export default function CustomerProfilePage() {
     },
   ]
 
-  if (isLoading || loadingUser || !customer) {
+  /*
+   * Chỉ chờ khi CustomerContext còn đang load. Trước đây điều kiện là
+   * `isLoading || loadingUser || !customer` nên tài khoản đăng nhập qua
+   * /management-login (không có customer trong CustomerContext) bị kẹt vĩnh
+   * viễn ở "Đang tải...". Nay nếu đã xác thực qua AuthContext thì vẫn render.
+   */
+  if (isLoading || loadingUser || (!customer && !isAuthenticated)) {
     return (
       <div className='min-h-screen flex items-center justify-center'>
         <div className='text-gray-500'>Đang tải...</div>
@@ -399,9 +415,9 @@ export default function CustomerProfilePage() {
             <Avatar size={64} icon={<UserOutlined />} className='bg-blue-600' />
             <div>
               <Title level={3} className='mb-0'>
-                {customer.name}
+                {customer?.name ?? user?.full_name ?? 'Khách hàng'}
               </Title>
-              <Text type='secondary'>{customer.phone}</Text>
+              <Text type='secondary'>{customer?.phone ?? ''}</Text>
             </div>
           </div>
           <Button danger icon={<LogoutOutlined />} onClick={handleLogout}>
@@ -493,7 +509,7 @@ export default function CustomerProfilePage() {
 
                     <div className='mt-6 pt-6 border-t'>
                       <Text type='secondary'>
-                        Ngày đăng ký: {dayjs(customer.createdAt).format('DD/MM/YYYY')}
+                        Ngày đăng ký: {customer?.createdAt ? dayjs(customer.createdAt).format('DD/MM/YYYY') : '—'}
                       </Text>
                     </div>
                   </div>
@@ -510,7 +526,7 @@ export default function CustomerProfilePage() {
                   <div>
                     <div className='flex justify-between items-center mb-4'>
                       <Text type='secondary'>
-                        {customer.addresses?.length || 0} địa chỉ đã lưu
+                        {customer?.addresses?.length || 0} địa chỉ đã lưu
                       </Text>
                       <Button
                         type='primary'
@@ -521,7 +537,7 @@ export default function CustomerProfilePage() {
                       </Button>
                     </div>
 
-                    {(!customer.addresses || customer.addresses.length === 0) ? (
+                    {(!customer?.addresses || customer.addresses.length === 0) ? (
                       <Empty description='Chưa có địa chỉ nào' />
                     ) : (
                       <div className='space-y-2'>
@@ -620,7 +636,7 @@ export default function CustomerProfilePage() {
                     <Table
                       columns={orderColumns}
                       dataSource={myOrders}
-                      rowKey='id'
+                      rowKey='order_id'
                       pagination={{ pageSize: 5 }}
                       locale={{
                         emptyText: <Empty description='Chưa có đơn hàng nào' />,
