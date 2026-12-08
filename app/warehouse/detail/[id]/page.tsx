@@ -249,7 +249,7 @@ export default function ProductionDetail() {
         footer={null}
         width={1000}
         centered
-        destroyOnClose
+        destroyOnHidden
       >
         <div className="w-full h-[75vh] mt-4">
           <iframe

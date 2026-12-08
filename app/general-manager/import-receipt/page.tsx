@@ -339,7 +339,7 @@ function ImportReceiptContent() {
         ]}
         width={800}
         centered
-        destroyOnClose
+        destroyOnHidden
       >
         <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-blue-50 rounded-lg border border-blue-100">
           <span className="text-sm text-gray-700">

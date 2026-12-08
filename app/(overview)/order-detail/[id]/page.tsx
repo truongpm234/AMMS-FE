@@ -291,7 +291,7 @@ export default function OrderDetailPage() {
 
       <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-4">
         {/* Status Steps */}
-        <Card className="mb-6 rounded-2xl shadow-sm border-gray-100" bordered={false}>
+        <Card className="mb-6 rounded-2xl shadow-sm border-gray-100" variant="borderless">
           <div className="py-2">
             <Steps
               current={getStepStatus(order.status)}
@@ -310,7 +310,7 @@ export default function OrderDetailPage() {
               <Card
                 title={<span className="text-base font-semibold">Thông tin khách hàng</span>}
                 className="rounded-2xl shadow-sm border-gray-100"
-                bordered={false}
+                variant="borderless"
                 extra={<UserOutlined className="text-gray-400" />}
               >
                 <div className="space-y-2">
@@ -341,7 +341,7 @@ export default function OrderDetailPage() {
               <Card
                 title={<span className="text-lg font-semibold flex items-center gap-2"><ProfileOutlined className="text-cyan-600" /> Thông tin sản phẩm</span>}
                 className="rounded-2xl shadow-sm border-gray-100"
-                bordered={false}
+                variant="borderless"
               >
 
                 <Descriptions column={{ xs: 1, sm: 2 }} colon={false} labelStyle={{ color: '#8c8c8c' }}>
@@ -461,7 +461,7 @@ export default function OrderDetailPage() {
               <Card
                 title={<span className="text-lg font-semibold flex items-center gap-2"><DollarOutlined className="text-cyan-600" />Thanh toán</span>}
                 className="rounded-2xl shadow-sm border-gray-100"
-                bordered={false}
+                variant="borderless"
               >
                 {/* <div className="flex flex-wrap gap-4 mb-6">
                   {getPaymentStatusBadge(order.payment_status)}
@@ -472,19 +472,19 @@ export default function OrderDetailPage() {
                     title="Tổng giá trị đơn hàng"
                     value={order.final_total_cost}
                     formatter={(val) => formatCurrency(Number(val))}
-                    valueStyle={{ color: '#0f172a', fontWeight: 'bold' }}
+                    styles={{ content: { color: '#0f172a', fontWeight: 'bold' } }}
                   />
                   <Statistic
                     title="Đã đặt cọc"
                     value={order.deposit_amount}
                     formatter={(val) => formatCurrency(Number(val))}
-                    valueStyle={{ color: '#d97706', fontWeight: 500 }}
+                    styles={{ content: { color: '#d97706', fontWeight: 500 } }}
                   />
                   <Statistic
                     title="Phụ phí gấp"
                     value={order.rush_amount}
                     formatter={(val) => formatCurrency(Number(val))}
-                    valueStyle={{ color: '#be123c', fontWeight: 500 }}
+                    styles={{ content: { color: '#be123c', fontWeight: 500 } }}
                   />
                 </div>
 
@@ -520,7 +520,7 @@ export default function OrderDetailPage() {
               <Card
                 title={<span className="text-base font-semibold">Tài liệu đính kèm</span>}
                 className="rounded-2xl shadow-sm border-gray-100"
-                bordered={false}
+                variant="borderless"
               >
                 <div className="space-y-4">
                   {/* Design File */}

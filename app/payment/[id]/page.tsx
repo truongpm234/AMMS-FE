@@ -1,11 +1,11 @@
-/* eslint-disable react-hooks/rules-of-hooks */
 'use client'
 
 import React, { Suspense, useEffect, useState, useRef, useCallback } from 'react'
 import QRCode from 'qrcode'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import envConfig from "@/lib/config";
+import { paymentApi } from "@/apiRequests/payment";
 import type { RemainingPayOsStatus, PayOsDeposit } from "@/apiRequests/payment";
+import { getErrorMessage } from "@/lib/httpAxios";
 //Đã npm run build
 
 
@@ -86,24 +86,18 @@ function PaymentContent() {
   }, [])
 
   /*
-   * BE yêu cầu Authorization cho các endpoint PayOS. Trước đây gọi fetch trần
-   * nên khách đã đăng nhập vẫn nhận 401 và trang thanh toán không tải được.
-   * Gắn token khi có; khách chưa đăng nhập vẫn gọi được nếu BE cho anonymous.
+   * BE yêu cầu Authorization cho các endpoint PayOS. `paymentApi` (qua
+   * lib/httpAxios) đã tự gắn Bearer token từ localStorage, nên không cần
+   * tự dựng header ở đây nữa.
+   *
+   * Đổi từ `fetch` trần sang `paymentApi` để:
+   *   1. Lỗi 400/404 trả ProblemDetails -> `getErrorMessage` đọc được `detail`
+   *      tiếng Việt thay vì hiện "HTTP 400" vô nghĩa với khách.
+   *   2. 401 tự redirect về /login (interceptor toàn cục).
    */
-  const authHeaders = useCallback((): Record<string, string> => {
-    const token =
-      typeof window !== 'undefined' ? localStorage.getItem('token') : null
-    return token ? { Authorization: `Bearer ${token}` } : {}
-  }, [])
-
   const checkStatus = useCallback(async () => {
     try {
-      const res = await fetch(
-        `${envConfig.NEXT_API_ENDPOINT}/api/Orders/payos/remaining-status-by-order-id?order_id=${ORDER_ID}`,
-        { headers: authHeaders() }
-      )
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data: PaymentStatus = await res.json()
+      const data = await paymentApi.getRemainingStatus(ORDER_ID as string)
       setPaymentData(data)
 
       // Thứ tự quan trọng: gọi return_api_url trước để BE ghi DB, sau đó mới redirect.
@@ -133,9 +127,11 @@ function PaymentContent() {
         }, 2000)
       }
     } catch (e) {
+      // Polling lỗi tạm thời (mạng chập chờn) không nên đá khách ra khỏi màn QR.
+      // Chỉ log; lần poll sau sẽ thử lại.
       console.error('Polling error:', e)
     }
-  }, [ORDER_ID, router, stopPolling, authHeaders])
+  }, [ORDER_ID, router, stopPolling])
 
   useEffect(() => {
     // khách đã huỷ trên PayOS thì không tạo link mới, không polling
@@ -144,21 +140,11 @@ function PaymentContent() {
     const init = async () => {
       try {
         // 1. Gọi API tạo link thanh toán
-        const initRes = await fetch(
-          `${envConfig.NEXT_API_ENDPOINT}/api/Orders/create-payos-remaining-link/${ORDER_ID}`,
-          { headers: authHeaders() }
-        )
-        if (!initRes.ok) throw new Error(`HTTP ${initRes.status}`)
-        const initData: PaymentInitData = await initRes.json()
+        const initData = await paymentApi.createRemainingLink(ORDER_ID as string)
         setInitData(initData)
 
         // 2. Gọi API check status (giữ nguyên logic cũ)
-        const res = await fetch(
-          `${envConfig.NEXT_API_ENDPOINT}/api/Orders/payos/remaining-status-by-order-id?order_id=${ORDER_ID}`,
-          { headers: authHeaders() }
-        )
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        const data: PaymentStatus = await res.json()
+        const data = await paymentApi.getRemainingStatus(ORDER_ID as string)
         setPaymentData(data)
 
         if (data.should_call_return && data.return_api_url && !hasCalledReturn.current) {
@@ -189,14 +175,22 @@ function PaymentContent() {
         elapsedRef.current = setInterval(() => setElapsed(s => s + 1), 1000)
         dotsRef.current = setInterval(() => setDots(d => (d.length >= 3 ? '' : d + '.')), 500)
       } catch (e) {
-        setErrorMsg(e instanceof Error ? e.message : 'Không thể tải thông tin thanh toán')
+        /*
+         * Lỗi ở bước tạo link thường là 400/404 có ngữ nghĩa nghiệp vụ
+         * (đơn không tồn tại, đã thanh toán đủ, không có khoản còn lại...).
+         * `getErrorMessage` đọc ProblemDetails.detail nên khách thấy câu
+         * tiếng Việt thay vì "HTTP 400".
+         */
+        setErrorMsg(
+          getErrorMessage(e, 'Không thể tải thông tin thanh toán. Vui lòng thử lại sau.')
+        )
         setStage('error')
       }
     }
 
     init()
     return () => stopPolling()
-  }, [ORDER_ID, checkStatus, generateQR, stopPolling, authHeaders])
+  }, [ORDER_ID, checkStatus, generateQR, stopPolling])
 
   const formatVND = (n: number) =>
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(n)
@@ -629,7 +623,7 @@ function PaymentContent() {
           <div className="card">
             <div className="error-wrap">
               <div className="error-icon">⚠️</div>
-              <div className="error-title">Có lỗi xảy ra</div>
+              <div className="error-title">Không thể thanh toán</div>
               <div className="error-msg">{errorMsg || 'Không thể kết nối đến máy chủ. Vui lòng thử lại.'}</div>
               <button
                 className="btn-checkout"
@@ -638,6 +632,31 @@ function PaymentContent() {
               >
                 Thử lại
               </button>
+              <button
+                onClick={() => router.push('/customer/orders')}
+                style={{
+                  width: '100%',
+                  marginTop: 10,
+                  padding: '13px',
+                  background: '#fff',
+                  color: '#475569',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 10,
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                Về danh sách đơn hàng
+              </button>
+              <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 12, textAlign: 'center' }}>
+                Nếu bạn đã bị trừ tiền, vui lòng liên hệ hotline{' '}
+                <a href="tel:0987654321" style={{ color: '#0052cc', fontWeight: 600 }}>
+                  0987 654 321
+                </a>{' '}
+                để được hỗ trợ.
+              </p>
             </div>
           </div>
         )}

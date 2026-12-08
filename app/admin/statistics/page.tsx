@@ -199,6 +199,16 @@ export default function StatisticsPage() {
         if (userRes.ok) {
           const userData = await userRes.json();
           setUsers(Array.isArray(userData) ? userData : []);
+        } else {
+          /*
+           * BE hiện trả 403 cho tài khoản admin ở endpoint này (đã báo BE team).
+           * Trước đây nhánh này bị bỏ qua im lặng -> thẻ "Người dùng" hiện 0 mà
+           * không ai biết là lỗi quyền. Ghi log để dễ chẩn đoán.
+           */
+          console.warn(
+            `[statistics] /get-all-user trả HTTP ${userRes.status} — số liệu người dùng sẽ là 0.`
+          );
+          setUsers([]);
         }
 
         // Fetch Requests (Yêu cầu báo giá)

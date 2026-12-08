@@ -938,7 +938,7 @@ export default function ManagerRequestDetailPage() {
                     {/* ROW 2: Summary & Design Files */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
                         <div className="lg:col-span-2">
-                            <Card className="h-full rounded-2xl border border-slate-200 shadow-sm border-t-4 border-t-primary" bodyStyle={{ padding: '24px' }}>
+                            <Card className="h-full rounded-2xl border border-slate-200 shadow-sm border-t-4 border-t-primary" styles={{ body: { padding: '24px' } }}>
                                 {/* Customer Section */}
                                 <div className="mb-6">
                                     <h3 className="text-sm uppercase tracking-wider font-bold text-primary mb-4 flex items-center gap-2">
@@ -1023,7 +1023,7 @@ export default function ManagerRequestDetailPage() {
                     ]}
                     width={1000}
                     title={<span className="text-lg font-bold text-slate-800">Hợp đồng khách hàng đã ký</span>}
-                    destroyOnClose
+                    destroyOnHidden
                     centered
                 >
                     <div className="py-2">
@@ -1050,7 +1050,7 @@ export default function ManagerRequestDetailPage() {
                     ]}
                     width={1000}
                     title={<span className="text-lg font-bold text-slate-800">{viewOnlyContract?.title || "Xem hợp đồng"}</span>}
-                    destroyOnClose
+                    destroyOnHidden
                     centered
                 >
                     <div className="py-2">

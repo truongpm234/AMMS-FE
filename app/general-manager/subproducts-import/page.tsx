@@ -201,7 +201,7 @@ function SubProductsImportContent() {
         ]}
         width={800}
         centered
-        destroyOnClose
+        destroyOnHidden
       >
         {pdfUrls.length > 0 ? (
           <div className="mt-4 flex flex-col gap-4">

@@ -179,7 +179,7 @@ export default function ProductionTrackingPage() {
         <Title level={2} style={{ margin: 0 }}>Tiến độ sản xuất đơn hàng</Title>
       </div>
 
-      <Card bordered={false} className="mb-6 shadow-sm">
+      <Card variant="borderless" className="mb-6 shadow-sm">
         <Input.Search
           placeholder="Tìm kiếm theo mã đơn, khách hàng, sản phẩm..."
           allowClear
@@ -190,7 +190,7 @@ export default function ProductionTrackingPage() {
         />
       </Card>
 
-      <Card bordered={false} className="shadow-sm">
+      <Card variant="borderless" className="shadow-sm">
         <Table
           columns={columns}
           dataSource={orders}

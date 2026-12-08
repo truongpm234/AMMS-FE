@@ -318,6 +318,15 @@ export const paymentApi = {
       `/api/Orders/payos/remaining-status-by-order-id?order_id=${order_id}`
     ),
 
+  /**
+   * GET /api/Orders/create-payos-remaining-link/{orderId}
+   * Tạo link thanh toán phần còn lại. Swagger KHÔNG khai báo response schema
+   * cho endpoint này; shape thực tế giống `PayOsDeposit` (qr_code,
+   * account_number, account_name, amount, description, check_out_url...).
+   */
+  createRemainingLink: (orderId: number | string) =>
+    http.get<PayOsDeposit>(`/api/Orders/create-payos-remaining-link/${orderId}`),
+
   /** GET /api/Payments/payment-receipt-docx/{orderCode} — tải DOCX (blob). */
   getPaymentReceipt: (orderCode: string) =>
     axios.get(

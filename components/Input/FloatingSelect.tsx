@@ -41,7 +41,7 @@ export const FloatingSelect = ({ label, suffix, value, ...props }: any) => {
           setHasValue(!!value && value.length > 0);
           props.onChange?.(value, option);
         }}
-        dropdownRender={(menu) => (
+        popupRender={(menu) => (
           <>
             {menu}
             {/* Thêm custom dropdown items nếu cần */}

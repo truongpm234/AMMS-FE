@@ -714,7 +714,7 @@ export default function ConsultantRequestDetailPage() {
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
                         <div className="lg:col-span-2">
                             {/* Summary Card (Customer & Product packed tightly) */}
-                            <Card className="rounded-2xl border border-slate-200 shadow-lg border-t-4 border-t-primary" bodyStyle={{ padding: '24px' }}>
+                            <Card className="rounded-2xl border border-slate-200 shadow-lg border-t-4 border-t-primary" styles={{ body: { padding: '24px' } }}>
                                 {/* Customer Section */}
                                 <div className="mb-6">
                                     <h3 className="text-sm uppercase tracking-wider font-bold text-primary mb-4 flex items-center gap-2">
@@ -791,7 +791,7 @@ export default function ConsultantRequestDetailPage() {
                             {/* Combined Tài liệu & Thanh toán Card */}
                             <Card
                                 className="shadow-lg rounded-2xl border border-slate-100 border-t-4 border-t-primary"
-                                bodyStyle={{ padding: '20px' }}
+                                styles={{ body: { padding: '20px' } }}
                             >
                                 <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-50">
                                     <FileImageOutlined className="text-primary text-lg" />
@@ -1470,7 +1470,7 @@ export default function ConsultantRequestDetailPage() {
                     onCancel={() => setAlternativeModalOpen(false)}
                     footer={null}
                     centered
-                    destroyOnClose
+                    destroyOnHidden
                 >
                     <Form
                         form={alternativeForm}
@@ -1576,9 +1576,9 @@ export default function ConsultantRequestDetailPage() {
                     footer={null}
                     width={previewData && previewData.quotes.length > 1 ? 1300 : 1000}
                     centered
-                    destroyOnClose
+                    destroyOnHidden
                     className="quote-preview-modal"
-                    bodyStyle={{ padding: 0, backgroundColor: '#f8fafc' }}
+                    styles={{ body: { padding: 0, backgroundColor: '#f8fafc' } }}
                 >
                     {!allContractsLoaded && (
                         <div className="absolute inset-0 z-[100] flex flex-col items-center justify-center bg-white rounded-lg min-h-[400px]">

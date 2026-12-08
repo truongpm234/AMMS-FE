@@ -98,8 +98,31 @@ export default function AdminUserPage() {
     fetch(`${envConfig.NEXT_API_ENDPOINT}/get-all-user`, {
       headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
     })
-      .then((res) => res.json())
+      .then(async (res) => {
+        /*
+         * KHÔNG gọi res.json() trực tiếp: khi BE trả 403 (hiện tượng đã biết với
+         * tài khoản admin), body là ProblemDetails dạng object chứ không phải
+         * mảng -> setUsers(object) làm `users.filter` bên dưới ném TypeError và
+         * cả trang trắng. Luôn kiểm tra res.ok + Array.isArray trước khi set.
+         */
+        if (!res.ok) {
+          const detail = await res
+            .json()
+            .then((b) => b?.detail || b?.title)
+            .catch(() => null);
+          throw new Error(detail || `Không tải được danh sách người dùng (HTTP ${res.status}).`);
+        }
+        const body = await res.json();
+        return Array.isArray(body) ? body : [];
+      })
       .then(setUsers)
+      .catch((err: unknown) => {
+        setUsers([]);
+        showPopup(
+          "error",
+          err instanceof Error ? err.message : "Không tải được danh sách người dùng."
+        );
+      })
       .finally(() => setLoading(false));
   };
 

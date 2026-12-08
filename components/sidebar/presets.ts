@@ -72,6 +72,12 @@ export const consultantNavItems: NavItem[] = [
 // Preset cho Admin
 export const adminNavItems: NavItem[] = [
   {
+    path: "/dashboard",
+    label: "Tổng quan",
+    icon: MdDashboard,
+    basePath: "/admin",
+  },
+  {
     path: "/",
     label: "Quản lý user",
     icon: LuLayoutDashboard,

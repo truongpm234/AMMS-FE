@@ -599,7 +599,7 @@ export default function RequestDetailPage() {
         </div>
 
         <div className="mb-8">
-          <Card className="rounded-2xl shadow-sm border-slate-100" bordered={false}>
+          <Card className="rounded-2xl shadow-sm border-slate-100" variant="borderless">
             <Steps
               current={getStepInfo().current}
               status={getStepInfo().status}
@@ -637,7 +637,7 @@ export default function RequestDetailPage() {
                 <Card
                   title={<span className="text-base font-bold text-slate-800">Thông tin khách hàng</span>}
                   className="rounded-2xl shadow-sm border-gray-100"
-                  bordered={false}
+                  variant="borderless"
                   extra={<UserOutlined className="text-gray-400" />}
                 >
                   <div className="space-y-4">
@@ -1039,6 +1039,33 @@ export default function RequestDetailPage() {
                   >
                     Tải / Xem hợp đồng
                   </Button>
+
+                  {/*
+                   * Lối vào trang tải hợp đồng đã ký (/upload-contract/[id]).
+                   * Trước đây route này tồn tại nhưng KHÔNG có link nào trỏ tới
+                   * nên khách không bao giờ tới được. Chỉ hiện khi đã có hợp
+                   * đồng để ký và đã biết estimate_id (BE bắt buộc tham số này).
+                   */}
+                  {(() => {
+                    const estimateId =
+                      depositInfo?.estimate_id ||
+                      quotes.find(q => q.estimate_id)?.estimate_id;
+                    if (!estimateId) return null;
+                    return (
+                      <Button
+                        type="primary"
+                        icon={<UploadOutlined />}
+                        onClick={() =>
+                          router.push(
+                            `/upload-contract/${requestId}?estimateId=${estimateId}`
+                          )
+                        }
+                        className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 border-none shadow-sm h-10 font-medium"
+                      >
+                        Tải lên hợp đồng đã ký
+                      </Button>
+                    );
+                  })()}
                 </div>
               )}
             </div>
