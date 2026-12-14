@@ -105,6 +105,23 @@ export default function GuestOrderPage() {
   const [otp, setOtp] = useState("");
   const [loadingOtp, setLoadingOtp] = useState(false);
 
+  /*
+   * ===== PHÂN NHÁNH: khách vãng lai vs khách đã đăng nhập =====
+   *
+   * `isLoggedIn` (CustomerContext) và `isAuthenticated` (AuthContext) đều được
+   * nạp từ localStorage trong useEffect -> lần render ĐẦU TIÊN chúng là false.
+   * Vì vậy KHÔNG được dùng chúng trực tiếp để quyết định khoá form, nếu không
+   * sẽ có race: fetchRealUser chạy trước khi auth kịp nạp -> isVerified mãi false
+   * -> form bị khoá dù đã đăng nhập (đúng lỗi người dùng báo).
+   *
+   * `isAccountUser` = đã đăng nhập thật sự (đã nạp xong auth).
+   * `needsOtp`      = chỉ khách vãng lai mới phải xác thực OTP qua email.
+   * `canFillForm`   = được phép nhập thông tin đơn hàng.
+   */
+  const isAccountUser = isLoggedIn || isAuthenticated;
+  const needsOtp = !isAccountUser;
+  const canFillForm = isAccountUser || isVerified;
+
   // File upload state
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -331,6 +348,17 @@ export default function GuestOrderPage() {
         }
       } catch (error) {
         console.error("Fetch user error", error);
+        /*
+         * Không lấy được profile (403/mạng lỗi) nhưng người dùng ĐÃ đăng nhập.
+         * Vẫn phải cho họ đặt hàng — điền tạm từ token, các field vẫn sửa được.
+         */
+        form.setFieldsValue({
+          customerName: user.full_name || "",
+          email: "",
+          phone: "",
+        });
+        setIsVerified(true);
+        setIsOtpSent(false);
       }
     } else if (isLoggedIn && customer) {
       form.setFieldsValue({
@@ -351,6 +379,23 @@ export default function GuestOrderPage() {
   useEffect(() => {
     fetchRealUser();
   }, [searchParams, form, isLoggedIn, customer, isAuthenticated, user]);
+
+  /*
+   * LƯỚI AN TOÀN cho race condition:
+   * AuthContext nạp token từ localStorage trong useEffect, nên lần render đầu
+   * `isAuthenticated` = false. Nếu fetchRealUser chạy trước thời điểm đó, nó
+   * rơi vào nhánh "khách vãng lai" và isVerified mãi = false -> form bị khoá
+   * dù đã đăng nhập (đúng lỗi người dùng báo).
+   *
+   * Effect này chạy lại mỗi khi trạng thái đăng nhập đổi sang true và đảm bảo
+   * isVerified được bật, bất kể thứ tự effect.
+   */
+  useEffect(() => {
+    if (isAccountUser) {
+      setIsVerified(true);
+      setIsOtpSent(false);
+    }
+  }, [isAccountUser]);
 
   // Fetch product suggestions and paper types
   useEffect(() => {
@@ -642,7 +687,7 @@ export default function GuestOrderPage() {
                   setSelectedAddress(undefined);
                   setDesignOption(1);
 
-                  if ((isAuthenticated && user?.user_id) || (isLoggedIn && customer)) {
+                  if (isAccountUser) {
                     await fetchRealUser();
                   } else {
                     setIsVerified(false);
@@ -763,9 +808,13 @@ export default function GuestOrderPage() {
                         >
                           <Input
                             placeholder="email@example.com"
-                            disabled={isOtpSent || isVerified}
+                            disabled={isOtpSent || isVerified || isAccountUser}
                             suffix={
-                              isVerified ? (
+                              isAccountUser ? (
+                                <span className="text-green-600 text-sm flex items-center">
+                                  <CheckCircleOutlined className="mr-1" /> Tài khoản
+                                </span>
+                              ) : isVerified ? (
                                 <span className="text-green-600 text-sm flex items-center">
                                   <CheckCircleOutlined className="mr-1" /> Đã xác minh
                                 </span>
@@ -780,7 +829,7 @@ export default function GuestOrderPage() {
                          * được xác thực rồi — hiện nút "Gửi OTP" ở đây là thừa
                          * và gây nhầm lẫn.
                          */}
-                        {!isVerified && !isOtpSent && !(isLoggedIn || isAuthenticated) && (
+                        {needsOtp && !isVerified && !isOtpSent && (
                           <Button
                             type="primary"
                             onClick={onSendOtp}
@@ -791,8 +840,8 @@ export default function GuestOrderPage() {
                         )}
                       </div>
 
-                      {/* OTP row - chỉ hiển thị khi đã gửi OTP */}
-                      {!isVerified && isOtpSent && (
+                      {/* OTP row - chỉ hiển thị khi đã gửi OTP (khách vãng lai) */}
+                      {needsOtp && !isVerified && isOtpSent && (
                         <div className="mt-3">
                           <div className="mb-1 text-sm text-gray-600">
                             Mã xác minh (OTP) đã được gửi đến email
@@ -844,14 +893,14 @@ export default function GuestOrderPage() {
 
                     {/* Shipping Address - Map Picker */}
                     <div
-                      className={`pt-4 border-t ${!isVerified ? "opacity-50 pointer-events-none" : ""
+                      className={`pt-4 border-t ${!canFillForm ? "opacity-50 pointer-events-none" : ""
                         }`}
                     >
                       <div className="flex justify-between items-center mb-3">
                         <div className={`${labelStyle}`}>
                           Địa chỉ giao hàng <span className="text-red-500">*</span>
                         </div>
-                        {(isLoggedIn || isAuthenticated) && customerAddresses.length > 0 && (
+                        {isAccountUser && customerAddresses.length > 0 && (
                           <Button
                             type="link"
                             size="small"
@@ -862,7 +911,7 @@ export default function GuestOrderPage() {
                         )}
                       </div>
 
-                      {(isLoggedIn || isAuthenticated) && !useNewAddress && customerAddresses.length > 0 ? (
+                      {isAccountUser && !useNewAddress && customerAddresses.length > 0 ? (
                         <div className="space-y-3">
                           <Select
                             className="w-full"
@@ -919,10 +968,10 @@ export default function GuestOrderPage() {
                 <Col xs={24} lg={12}>
                   <div
                     className={
-                      !isVerified ? "opacity-50 pointer-events-none" : ""
+                      !canFillForm ? "opacity-50 pointer-events-none" : ""
                     }
                   >
-                    {!isVerified && (
+                    {!canFillForm && (
                       <div className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-lg text-orange-700 text-sm">
                         Vui lòng xác thực email bằng OTP trước khi tiếp tục
                       </div>
@@ -1176,14 +1225,14 @@ export default function GuestOrderPage() {
                   htmlType="submit"
                   block
                   size="large"
-                  disabled={!isVerified || isSubmitting}
+                  disabled={!canFillForm || isSubmitting}
                   loading={isSubmitting}
-                  className={`h-14 text-xl font-bold ${!isVerified ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"
+                  className={`h-14 text-xl font-bold ${!canFillForm ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"
                     }`}
                 >
                   {isSubmitting ? "Đang gửi..." : "GỬI YÊU CẦU BÁO GIÁ"}
                 </Button>
-                {!isVerified && (
+                {!canFillForm && (
                   <div className="text-center text-red-500 mt-2 text-sm">
                     Vui lòng xác thực email để gửi đơn
                   </div>

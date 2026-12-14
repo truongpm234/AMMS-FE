@@ -628,7 +628,7 @@ export default function CustomerProfilePage() {
                       <Text type='secondary'>
                         Tổng cộng {myOrders.length} đơn hàng
                       </Text>
-                      <Link href='/customer/order'>
+                      <Link href='/order'>
                         <Button type='primary'>Đặt đơn mới</Button>
                       </Link>
                     </div>
