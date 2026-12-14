@@ -731,7 +731,7 @@ export default function GuestOrderPage() {
   const labelStyle = "font-semibold text-gray-700";
 
   return (
-    <div className="min-h-screen bg-primary-dark relative overflow-hidden py-4 px-4">
+    <div className="min-h-screen bg-primary-dark relative overflow-hidden py-4 px-3 sm:px-4">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-20 -left-20 w-72 h-72 bg-gray-200 rounded-full opacity-30 animate-pulse" />
         <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-slate-200 rounded-full opacity-30 animate-pulse" style={{ animationDelay: '0.5s' }} />
@@ -766,7 +766,16 @@ export default function GuestOrderPage() {
             )}
           </div>
 
-          <Card className="shadow-xl rounded-2xl bg-white/80 backdrop-blur-md" styles={{ body: { padding: 24 } }}>
+          {/*
+           * Card responsive:
+           *  - px-4 trên mobile, px-6 từ sm trở lên (trước đây cố định 24px
+           *    khiến form chật trên màn 360px).
+           *  - max-w-6xl giữ nguyên cho desktop.
+           */}
+          <Card
+            className="shadow-xl rounded-2xl bg-white/80 backdrop-blur-md"
+            styles={{ body: { padding: "clamp(16px, 3vw, 24px)" } }}
+          >
             <Form
               form={form}
               layout="vertical"
@@ -779,11 +788,15 @@ export default function GuestOrderPage() {
                * gutter={[32, 24]}: 32px ngang giữa 2 cột, 24px dọc khi xuống
                * 1 cột ở màn hình nhỏ. Trước đây chỉ có gutter={24} nên khi
                * wrap (xs) các khối dính sát nhau.
+               *
+               * Breakpoint: lg (992px) mới tách 2 cột. Dưới ngưỡng đó form
+               * xếp 1 cột dọc — ở 768–991px nếu vẫn 2 cột thì mỗi cột chỉ
+               * ~350px, ô "Kích thước" 3 ô con sẽ bị bóp không nhập được.
                */}
               <Row gutter={[32, 24]}>
                 {/* Left Column: Contact Info */}
                 <Col xs={24} lg={12}>
-                  <div className="lg:border-r lg:border-gray-200 lg:pr-8 h-full">
+                  <div className="lg:border-r lg:border-gray-200 lg:pr-8">
                     <Title level={4} className="text-blue-700 mb-6">
                       <EnvironmentOutlined className="mr-2" />
                       Thông tin liên hệ & Giao hàng
@@ -822,16 +835,24 @@ export default function GuestOrderPage() {
                       </Col>
                     </Row>
 
-                    {/* Email + OTP verification */}
-                    <div className="mb-4">
-                      {/* Email row */}
-                      <div className={`${labelStyle} mb-2`}>
-                        Email <span className="text-red-500">*</span>
-                      </div>
-                      <div className="flex gap-2 items-start">
+                    {/*
+                     * Email + OTP.
+                     *
+                     * TRƯỚC ĐÂY: Email là một <div> thô nằm NGOÀI <Row>, nên nó
+                     * chiếm hết chiều ngang trong khi hàng trên chia 2 cột 12/12
+                     * -> mắt thấy các ô KHÔNG thẳng hàng nhau.
+                     *
+                     * NAY: đưa vào cùng hệ lưới <Row gutter={16}> với <Col sm={12}>
+                     * để mép trái ô Email trùng mép trái ô "Họ và tên", và nút
+                     * "Gửi OTP" nằm gọn trong ô thứ hai — mọi ô nhập đều bắt đầu
+                     * ở cùng một đường dóng.
+                     */}
+                    <Row gutter={16}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           name="email"
-                          className="flex-1 mb-0"
+                          label={<span className={labelStyle}>Email <span className="text-red-500">*</span></span>}
+                          className="mb-4"
                           rules={[
                             { required: true, message: "Nhập email" },
                             { type: "email", message: "Email không hợp lệ" },
@@ -862,75 +883,69 @@ export default function GuestOrderPage() {
                             }
                           />
                         </Form.Item>
+                      </Col>
 
-                        {/*
-                         * Chỉ khách vãng lai mới cần OTP qua email.
-                         * Đã đăng nhập (tài khoản hoặc Google) thì danh tính đã
-                         * được xác thực rồi — hiện nút "Gửi OTP" ở đây là thừa
-                         * và gây nhầm lẫn.
-                         */}
-                        {needsOtp && !isVerified && !isOtpSent && (
-                          <Button
-                            type="primary"
-                            onClick={onSendOtp}
-                            loading={loadingOtp}
-                            className="shrink-0"
-                          >
-                            Gửi OTP
-                          </Button>
-                        )}
-                      </div>
-
-                      {/* OTP row - chỉ hiển thị khi đã gửi OTP (khách vãng lai) */}
-                      {needsOtp && !isVerified && isOtpSent && (
-                        <div className="mt-3">
-                          <div className="mb-1 text-sm text-gray-600">
-                            Mã xác minh (OTP) đã được gửi đến email
+                      {/*
+                       * Nút "Gửi OTP" đặt trong ô lưới thứ hai, cùng hàng với ô
+                       * Email. Chỉ khách vãng lai mới cần OTP qua email — đã đăng
+                       * nhập thì danh tính đã xác thực, hiện nút là thừa.
+                       */}
+                      {needsOtp && !isVerified && !isOtpSent && (
+                        <Col xs={24} sm={12}>
+                          <div className="flex items-end h-full pb-4">
+                            <Button
+                              type="primary"
+                              onClick={onSendOtp}
+                              loading={loadingOtp}
+                              className="w-full sm:w-auto"
+                            >
+                              Gửi OTP
+                            </Button>
                           </div>
-                          <div className="flex gap-2 items-start">
-                            <div className="flex-1">
-                              <Input.OTP
-                                length={6}
-                                value={otp}
-                                onChange={setOtp}
-                                style={{ width: '100%' }}
-                                className="justify-start"
-                              />
-                            </div>
-                            <div className="flex gap-1">
-                              <Button
-                                type="primary"
-                                size="small"
-                                onClick={onVerifyOtp}
-                                loading={loadingOtp}
-                              >
-                                Xác nhận
-                              </Button>
-                              <Button
-                                type="link"
-                                size="small"
-                                danger
-                                onClick={() => {
-                                  setIsOtpSent(false);
-                                  setOtp("");
-                                }}
-                              >
-                                Gửi lại
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
+                        </Col>
                       )}
+                    </Row>
 
-                      {/* Verification status */}
-                      {/* {isVerified && (
-                        <div className="mt-2">
-                          <span className="text-green-600 text-sm flex items-center">
-                            <CheckCircleOutlined className="mr-1" /> Đã xác minh
-                          </span>
+                    {/* OTP row - chỉ hiển thị khi đã gửi OTP (khách vãng lai) */}
+                    {needsOtp && !isVerified && isOtpSent && (
+                      <div className="mb-4">
+                        <div className={`${labelStyle} mb-2`}>
+                          Mã xác minh (OTP) đã được gửi đến email
                         </div>
-                      )} */}
-                    </div>
+                        <div className="flex gap-2 items-start">
+                          <div className="flex-1 min-w-0">
+                            <Input.OTP
+                              length={6}
+                              value={otp}
+                              onChange={setOtp}
+                              style={{ width: '100%' }}
+                              className="justify-start"
+                            />
+                          </div>
+                          <div className="flex gap-1 shrink-0">
+                            <Button
+                              type="primary"
+                              size="small"
+                              onClick={onVerifyOtp}
+                              loading={loadingOtp}
+                            >
+                              Xác nhận
+                            </Button>
+                            <Button
+                              type="link"
+                              size="small"
+                              danger
+                              onClick={() => {
+                                setIsOtpSent(false);
+                                setOtp("");
+                              }}
+                            >
+                              Gửi lại
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Shipping Address - Map Picker */}
                     <div
@@ -1009,8 +1024,7 @@ export default function GuestOrderPage() {
                 {/* Right Column: Order Info */}
                 <Col xs={24} lg={12}>
                   <div
-                    className={`h-full ${!canFillForm ? "opacity-50 pointer-events-none" : ""
-                      }`}
+                    className={`${!canFillForm ? "opacity-50 pointer-events-none" : ""}`}
                   >
                     {!canFillForm && (
                       <div className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-lg text-orange-700 text-sm">
@@ -1083,21 +1097,35 @@ export default function GuestOrderPage() {
                     <Row gutter={16} className="mt-4">
                       {/* Dimensions Group */}
                       <Col xs={24} md={14}>
-                        <div className={`${labelStyle} mb-2`}>Kích thước (Dài x Rộng x Cao) (mm)</div>
+                        {/*
+                         * Label của nhóm Kích thước phải cao ĐÚNG BẰNG label của
+                         * <Form.Item> bên cạnh (Thời gian dự kiến), nếu không
+                         * hàng ô nhập hai bên sẽ lệch nhau vài px.
+                         *
+                         * .compact-form .ant-form-item-label > label có
+                         * min-height:22px + line-height:22px + padding-bottom:4px
+                         * -> tổng 26px. Dùng đúng 26px ở đây để 2 cột thẳng hàng.
+                         */}
+                        <div
+                          className={`${labelStyle} mb-2`}
+                          style={{ minHeight: 22, lineHeight: "22px", paddingBottom: 4 }}
+                        >
+                          Kích thước (Dài x Rộng x Cao) (mm)
+                        </div>
                         <Row gutter={8}>
                           <Col span={8}>
-                            <Form.Item name="length" dependencies={['width', 'height']} rules={[validateDimension]}>
+                            <Form.Item name="length" dependencies={['width', 'height']} rules={[validateDimension]} className="mb-0">
                               <FloatingInputAntd className="text-right" placeholder="Dài" style={{ width: "100%" }} min={0} />
                             </Form.Item>
                           </Col>
                           <Col span={8}>
-                            <Form.Item name="width" dependencies={['length', 'height']} rules={[validateDimension]}>
+                            <Form.Item name="width" dependencies={['length', 'height']} rules={[validateDimension]} className="mb-0">
                               <FloatingInputAntd className="text-right" placeholder="Rộng" style={{ width: "100%" }} min={0} />
                             </Form.Item>
                           </Col>
                           <Col span={8}>
-                            <Form.Item name="height" dependencies={['length', 'width']} rules={[validateDimension]}>
-                              <FloatingInputAntd className="text-right" placeholder="Cao" style={{ width: "100%", }} min={0} />
+                            <Form.Item name="height" dependencies={['length', 'width']} rules={[validateDimension]} className="mb-0">
+                              <FloatingInputAntd className="text-right" placeholder="Cao" style={{ width: "100%" }} min={0} />
                             </Form.Item>
                           </Col>
                         </Row>
@@ -1478,6 +1506,20 @@ export default function GuestOrderPage() {
         /* Ô nhập trong flex row không bị co giãn lệch */
         .compact-form .ant-form-item-control-input {
           min-height: 40px;
+        }
+        /*
+         * Màn hẹp (< 480px): 3 ô Kích thước chia span={8} chỉ còn ~90px mỗi ô,
+         * số "200" + padding đã chiếm gần hết -> khó nhập. Cho phép ô co lại
+         * và giảm padding ngang để vẫn nhập được.
+         */
+        @media (max-width: 479px) {
+          .compact-form .ant-input-number,
+          .compact-form .ant-input-number-input {
+            padding-inline: 6px;
+          }
+          .compact-form .ant-form-item {
+            margin-bottom: 12px;
+          }
         }
       `}</style>
       </div>

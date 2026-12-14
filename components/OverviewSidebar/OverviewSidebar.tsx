@@ -19,17 +19,31 @@ import {
     MailOutlined,
     FacebookOutlined,
     InstagramOutlined,
-    YoutubeOutlined
+    YoutubeOutlined,
+    CloseOutlined
 } from "@ant-design/icons";
 import { Avatar, Button, Tooltip } from "antd";
 import Image from "next/image";
 
 export default function OverviewSidebar() {
     const [collapsed, setCollapsed] = useState(false);
+    /*
+     * Mobile: sidebar mặc định ẨN, mở bằng nút hamburger.
+     *
+     * Trước đây sidebar luôn chiếm 256px. Trên màn 390px, nội dung chỉ còn
+     * ~134px -> form bị bóp nát, chữ xuống từng ký tự (xem ảnh lỗi).
+     * Dưới md (768px) sidebar phải là overlay trượt, không chiếm chỗ.
+     */
+    const [mobileOpen, setMobileOpen] = useState(false);
     const { customer, isLoggedIn, isLoading, logout: customerLogout } = useCustomer();
     const { user: authUser, isAuthenticated, logout: authLogout } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
+
+    // Đóng sidebar mobile mỗi khi đổi trang
+    React.useEffect(() => {
+        setMobileOpen(false);
+    }, [pathname]);
 
     /*
      * Sidebar này dùng chung cho khách hàng VÀ nhân viên nội bộ (mọi role đều
@@ -65,17 +79,73 @@ export default function OverviewSidebar() {
     };
 
     return (
-        <div
-            className={`glass relative flex flex-col h-screen rounded-none border-y-0 border-l-0 transition-all duration-300 ease-in-out ${collapsed ? "w-20" : "w-64"
-                }`}
-        >
-            {/* Toggle Button - Floating on Border */}
+        <>
+            {/*
+             * Nút hamburger — CHỈ hiện dưới md. Sidebar ẩn mặc định trên mobile
+             * nên cần nút này để mở.
+             *
+             * Ẩn khi sidebar đang mở (mobileOpen) để không đè lên logo.
+             */}
+            {!mobileOpen && (
+                <button
+                    onClick={() => setMobileOpen(true)}
+                    aria-label="Mở menu điều hướng"
+                    className="glass md:hidden fixed left-3 top-3 z-40 w-10 h-10 rounded-xl flex items-center justify-center text-slate-700 shadow-md"
+                >
+                    <MenuUnfoldOutlined />
+                </button>
+            )}
+
+            {/* Lớp phủ tối khi mở sidebar trên mobile */}
+            {mobileOpen && (
+                <div
+                    onClick={() => setMobileOpen(false)}
+                    aria-hidden="true"
+                    className="md:hidden fixed inset-0 z-40 bg-slate-900/50"
+                />
+            )}
+
+            <div
+                className={[
+                    "glass relative z-30 flex flex-col h-screen shrink-0 rounded-none border-y-0 border-l-0 transition-all duration-300 ease-in-out",
+                    collapsed ? "w-20" : "w-64",
+                    /*
+                     * Mobile: sidebar là OVERLAY trượt từ trái, KHÔNG chiếm chỗ
+                     * trong flex flow (fixed). Desktop (md+): trở lại static,
+                     * chiếm chỗ như cũ.
+                     */
+                    "max-md:fixed max-md:top-0 max-md:left-0 max-md:h-dvh",
+                    mobileOpen ? "max-md:translate-x-0" : "max-md:-translate-x-full",
+                ].join(" ")}
+            >
+            {/*
+             * Nút thu gọn.
+             *
+             * TRƯỚC ĐÂY: `-right-3` đẩy nút nhô ra 12px NGOÀI sidebar. Nhưng
+             * khung cha ở layout có overflow-x-clip -> phần nhô ra bị CẮT, nút
+             * chỉ còn nửa vòng tròn (đo thực tế: nút x=243→267, sidebar hết ở
+             * x=256 -> mất 11px).
+             *
+             * NAY: đặt `right-0` + `translate-x-1/2` để nút nằm ĐÚNG trên mép
+             * phải sidebar nhưng KHÔNG tràn ra ngoài khung cha. Vẫn giữ cảm
+             * giác "nổi trên đường viền" mà không bị cắt.
+             */}
             <button
                 onClick={toggleCollapsed}
-                className="glass absolute -right-3 top-9 z-50 w-6 h-6 rounded-full flex items-center justify-center text-slate-500 hover:text-[var(--color-primary)] transition-colors"
+                aria-label={collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+                className="glass absolute right-0 translate-x-1/2 top-9 z-50 w-6 h-6 rounded-full hidden md:flex items-center justify-center text-slate-500 hover:text-[var(--color-primary)] transition-colors"
                 title={collapsed ? "Mở rộng" : "Thu gọn"}
             >
                 {collapsed ? <div className="text-[10px]">&gt;</div> : <div className="text-[10px]">&lt;</div>}
+            </button>
+
+            {/* Nút đóng — chỉ mobile, thay cho nút thu gọn ở trên */}
+            <button
+                onClick={() => setMobileOpen(false)}
+                aria-label="Đóng menu điều hướng"
+                className="md:hidden absolute right-3 top-3 z-50 w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-[var(--color-primary)] transition-colors"
+            >
+                <CloseOutlined />
             </button>
 
             {/* Header / Logo */}
@@ -218,6 +288,7 @@ export default function OverviewSidebar() {
                     </>
                 )}
             </div>
-        </div>
+            </div>
+        </>
     );
 }

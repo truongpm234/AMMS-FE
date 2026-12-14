@@ -19,9 +19,24 @@ export default function Layout({ children }: { children: React.ReactNode }) {
        * và mọi token tuỳ biến (radius, màu, font) đều mất.
        */}
       <App>
-        <div className="app-canvas flex h-screen overflow-hidden">
+        {/*
+         * KHÔNG dùng overflow-hidden / overflow-x-clip ở đây.
+         *
+         * Lý do: nút thu gọn sidebar nằm trên mép phải sidebar và nhô ra
+         * ngoài khung (translate-x-1/2). Mọi giá trị overflow khác visible
+         * đều CẮT nút -> chỉ còn nửa vòng tròn.
+         *
+         * Cuộn ngang do khối trang trí (bg circle) đã được chặn ở cấp trang
+         * bằng `overflow-hidden` trên wrapper của từng page, nên ở đây để
+         * visible là an toàn.
+         *
+         * `min-w-0` cho vùng nội dung: trong flex container, flex item mặc
+         * định có min-width:auto -> nội dung rộng (bảng, form) đẩy vùng này
+         * rộng ra và ĐÈ LÊN sidebar. Đây chính là lỗi "sidebar bị ngắt/đè".
+         */}
+        <div className="app-canvas flex h-screen">
           <OverviewSidebar />
-          <div className="flex-1 flex flex-col h-full overflow-y-auto relative w-full">
+          <div className="flex-1 min-w-0 flex flex-col h-full overflow-y-auto relative">
             <main className="flex-1">
               <Suspense fallback={<Loading />}>{children}</Suspense>
             </main>
