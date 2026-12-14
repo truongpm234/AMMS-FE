@@ -168,6 +168,54 @@ body {
   border-radius: 6px;
 }
 
+/* ==========================================================================
+   Modal — nền đục mặc định, glass chỉ khi được yêu cầu rõ ràng
+   ==========================================================================
+
+   Vấn đề: antd v6 inject CSS-in-JS SAU globals.css, nên `.ant-modal-content`
+   (specificity 0,1,0) thắng `.glass` (cũng 0,1,0) vì đứng sau. Kết quả là
+   <Modal className="glass"> không có tác dụng, còn Modal không có class thì
+   nền trong suốt (do token contentBg cũ = "transparent") → popup confirm
+   nhìn xuyên qua trang phía sau đang bị backdrop-blur → trông "mờ nhoè".
+
+   Cách sửa: dùng selector ghép `.ant-modal-content.glass` (0,2,0) để chắc
+   chắn thắng CSS-in-JS của antd mà không cần !important.
+   ========================================================================== */
+
+/* Modal có className="glass" → áp hiệu ứng kính thật sự */
+.ant-modal-content.glass,
+.ant-modal-content.glass-strong {
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: var(--glass-highlight), var(--glass-shadow-lg),
+              0 0 0 1px var(--glass-border-outer);
+}
+
+/*
+ * Lớp phủ Modal: tối vừa phải, KHÔNG blur.
+ * Blur trên mask làm nội dung phía sau nhoè thành một khối xám, giảm tương
+ * phản của popup và gây cảm giác "mờ mờ" khó đọc.
+ */
+.ant-modal-mask {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Header/footer trong suốt để nền glass xuyên qua liền mạch */
+.ant-modal-content.glass .ant-modal-header,
+.ant-modal-content.glass .ant-modal-footer,
+.ant-modal-content.glass-strong .ant-modal-header,
+.ant-modal-content.glass-strong .ant-modal-footer {
+  background: transparent;
+}
+
+/* Nội dung Modal luôn đọc được: chữ tối trên nền sáng */
+.ant-modal-content {
+  color: var(--foreground);
+}
+
 /* MES chạy 8 tiếng/ngày — tắt hết chuyển động khi user yêu cầu */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

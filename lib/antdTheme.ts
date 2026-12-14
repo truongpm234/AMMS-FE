@@ -35,10 +35,25 @@ export const antdTheme: ThemeConfig = {
       cellPaddingBlock: 12,
     },
     Modal: {
-      // Để .glass / .glass-strong bên ngoài tự lo nền — nếu không antd phủ trắng đè lên
-      contentBg: "transparent",
-      headerBg: "transparent",
-      footerBg: "transparent",
+      /*
+       * Nền Modal phải ĐỤC, không được "transparent".
+       *
+       * Trước đây đặt contentBg/headerBg/footerBg = "transparent" với ý định
+       * "để .glass bên ngoài tự lo nền". Nhưng chỉ 1/33 <Modal> trong repo
+       * thực sự truyền className="glass"; 32 cái còn lại không có class nào
+       * → nền trong suốt hoàn toàn, nhìn xuyên qua thấy trang phía sau đang
+       * bị backdrop-blur của Card, khiến popup confirm trông "mờ nhoè".
+       *
+       * Đặt màu đục ở đây để Modal nào quên className vẫn đọc được. Modal nào
+       * muốn hiệu ứng kính thì tự thêm className="glass" — .glass có
+       * background riêng nên vẫn ghi đè được token này.
+       */
+      contentBg: "#ffffff",
+      headerBg: "#ffffff",
+      footerBg: "#ffffff",
+      // Lớp phủ: tối vừa phải, không blur — blur làm nội dung phía sau nhoè
+      // và giảm tương phản của chính popup.
+      colorBgMask: "rgba(15, 23, 42, 0.45)",
     },
     Card: {
       bodyPadding: 20,
