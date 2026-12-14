@@ -270,7 +270,10 @@ export default function LoginPage() {
 
 
   const handleGoogleLogin = () => {
-    if (!window.google) return;
+    if (!window.google) {
+      setError("Đang tải Google, vui lòng thử lại sau giây lát.");
+      return;
+    }
 
     /*
      * Client ID KHÔNG còn hardcode — đọc từ NEXT_PUBLIC_GOOGLE_CLIENT_ID
@@ -282,6 +285,16 @@ export default function LoginPage() {
       return;
     }
 
+    /*
+     * GIS phản hồi chậm (tải iframe + chọn tài khoản). Nếu không bật loading
+     * thì người dùng tưởng nút không ăn và bấm liên tục -> mở nhiều popup
+     * chồng nhau. Bật isLoading ngay để disable nút + hiện spinner.
+     * handleCredentialResponse sẽ tắt loading khi có kết quả; nếu người dùng
+     * đóng popup (không có callback) thì tự tắt sau 60s để không kẹt nút.
+     */
+    setIsLoading(true);
+    setError("");
+
     window.google.accounts.id.initialize({
       client_id: GOOGLE_CLIENT_ID,
       callback: handleCredentialResponse,
@@ -290,6 +303,9 @@ export default function LoginPage() {
       cancel_on_tap_outside: true,
     });
     window.google.accounts.id.prompt();
+
+    // Lưới an toàn: nếu popup bị đóng mà không có callback nào chạy.
+    window.setTimeout(() => setIsLoading(false), 60000);
   };
 
 
@@ -493,16 +509,29 @@ export default function LoginPage() {
                         type="button"
                         onClick={handleGoogleLogin}
                         disabled={isLoading}
-                        className="mt-6 w-full flex items-center justify-center gap-3 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-busy={isLoading}
+                        className="mt-6 w-full flex items-center justify-center gap-3 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                       >
-                        <Image
-                          src="https://www.svgrepo.com/show/475656/google-color.svg"
-                          alt="Google"
-                          width={20}
-                          height={20}
-                          priority
-                        />
-                        Đăng nhập bằng Google
+                        {isLoading ? (
+                          <>
+                            <span
+                              className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-gray-400 border-t-transparent"
+                              aria-hidden="true"
+                            />
+                            Đang kết nối Google…
+                          </>
+                        ) : (
+                          <>
+                            <Image
+                              src="https://www.svgrepo.com/show/475656/google-color.svg"
+                              alt="Google"
+                              width={20}
+                              height={20}
+                              priority
+                            />
+                            Đăng nhập bằng Google
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>

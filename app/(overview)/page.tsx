@@ -221,7 +221,7 @@ export default function HomePage() {
               >
                 <span className="absolute inset-0 h-full w-full bg-gradient-to-br from-blue-600 via-primary to-blue-400 opacity-0 transition duration-300 ease-out group-hover:opacity-100"></span>
                 <span className="relative flex items-center gap-2">
-                  Đặt In Nhanh
+                  {isAuthenticated ? "Đặt in" : "Đặt In Nhanh"}
                   <svg
                     className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                     fill="none"

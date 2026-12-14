@@ -25,6 +25,19 @@ export interface AddressResult {
   displayName?: string
 }
 
+/*
+ * Nominatim (OpenStreetMap) yêu cầu:
+ *  - Không quá 1 request/giây (vượt sẽ bị trả 403/429)
+ *  - Có header nhận diện ứng dụng
+ * Trước đây code gọi thẳng fetch không abort -> gõ nhanh sẽ bắn nhiều
+ * request song song, request cũ về sau đè kết quả mới, và khi bị 429 thì
+ * im lặng trả mảng rỗng nên người dùng thấy "không hoạt động".
+ */
+const NOMINATIM_HEADERS = {
+  Accept: 'application/json',
+  'Accept-Language': 'vi',
+}
+
 interface AddressMapPickerProps {
   value?: AddressResult
   onChange?: (address: AddressResult) => void
@@ -78,13 +91,31 @@ export default function AddressMapPicker({
   // Prevents search from triggering when we programmatically set the input value
   const shouldSearchRef = React.useRef(true)
 
+  /*
+   * Nominatim yêu cầu giãn cách tối thiểu 1s giữa 2 request.
+   */
+  const abortRef = useRef<AbortController | null>(null)
+  const lastRequestAtRef = useRef(0)
+  const [searchError, setSearchError] = useState('')
+
+  /** Đảm bảo giãn cách tối thiểu 1s giữa 2 request tới Nominatim. */
+  const throttleNominatim = async () => {
+    const now = Date.now()
+    const wait = 1000 - (now - lastRequestAtRef.current)
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+    lastRequestAtRef.current = Date.now()
+  }
+
   // Reverse geocoding using Nominatim
   const reverseGeocode = useCallback(
     async (lat: number, lng: number) => {
       try {
+        await throttleNominatim()
         const response = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=vi`
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=vi`,
+          { headers: NOMINATIM_HEADERS }
         )
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
         const data = await response.json()
         const formattedAddress = data.display_name || `${lat.toFixed(6)}, ${lng.toFixed(6)}`
 
@@ -128,24 +159,51 @@ export default function AddressMapPicker({
 
   // Search address using Nominatim
   const searchAddress = useCallback(async (query: string) => {
-    if (query.length < 3) {
+    if (query.trim().length < 3) {
       setSearchResults([])
+      setSearchError('')
       return
     }
 
+    // Huỷ request đang bay — tránh kết quả cũ đè kết quả mới
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+
     setIsSearching(true)
+    setSearchError('')
     try {
+      await throttleNominatim()
       const response = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
           query
-        )}&countrycodes=vn&limit=5&accept-language=vi`
+        )}&countrycodes=vn&limit=5&accept-language=vi`,
+        { headers: NOMINATIM_HEADERS, signal: controller.signal }
       )
+
+      if (!response.ok) {
+        // 429 = vượt giới hạn 1 req/s, 403 = bị chặn
+        throw new Error(
+          response.status === 429
+            ? 'Bạn tìm quá nhanh, vui lòng chờ 1 giây rồi thử lại.'
+            : `Không tìm được địa chỉ (HTTP ${response.status}).`
+        )
+      }
+
       const data = await response.json()
-      setSearchResults(data)
+      setSearchResults(Array.isArray(data) ? data : [])
       setShowResults(true)
+      if (Array.isArray(data) && data.length === 0) {
+        setSearchError('Không tìm thấy địa chỉ phù hợp. Thử nhập ngắn hơn (VD: "12 Nguyễn Huệ, Quận 1").')
+      }
     } catch (error) {
+      // AbortError là do ta chủ động huỷ -> không phải lỗi
+      if ((error as Error)?.name === 'AbortError') return
       console.error('Search error:', error)
       setSearchResults([])
+      setSearchError(
+        error instanceof Error ? error.message : 'Không tìm được địa chỉ, vui lòng thử lại.'
+      )
     } finally {
       setIsSearching(false)
     }
@@ -218,6 +276,13 @@ export default function AddressMapPicker({
                 <div className='text-sm text-gray-800'>{result.display_name}</div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Lỗi tìm kiếm — trước đây bị nuốt im lặng nên người dùng tưởng tính năng hỏng */}
+        {searchError && !isSearching && (
+          <div className='mt-1 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1'>
+            {searchError}
           </div>
         )}
       </div>

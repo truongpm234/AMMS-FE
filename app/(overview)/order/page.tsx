@@ -680,20 +680,23 @@ export default function GuestOrderPage() {
               level={2}
               style={{ color: "#FFBF00", textTransform: "uppercase", marginBottom: "8px" }}
             >
-              Đặt In Nhanh
+              {isLoggedIn || isAuthenticated ? "Đặt In" : "Đặt In Nhanh"}
             </Title>
 
             <Text type="secondary" style={{ color: "#ffffff" }}>
               Điền thông tin để nhận báo giá từ đội ngũ tư vấn
             </Text>
-            <div className="mt-2">
-              <Text type="secondary" style={{ color: "#ffffff" }}>
-                Đã có tài khoản?{" "}
-                <Link href="/login" className="font-medium " style={{ color: "#FFBF00" }}>
-                  Đăng nhập để đặt hàng nhanh hơn
-                </Link>
-              </Text>
-            </div>
+            {/* Đã đăng nhập thì không mời đăng nhập nữa */}
+            {!(isLoggedIn || isAuthenticated) && (
+              <div className="mt-2">
+                <Text type="secondary" style={{ color: "#ffffff" }}>
+                  Đã có tài khoản?{" "}
+                  <Link href="/login" className="font-medium " style={{ color: "#FFBF00" }}>
+                    Đăng nhập để đặt hàng nhanh hơn
+                  </Link>
+                </Text>
+              </div>
+            )}
           </div>
 
           <Card className="shadow-xl rounded-2xl bg-white/80 backdrop-blur-md">
@@ -713,14 +716,20 @@ export default function GuestOrderPage() {
                       <EnvironmentOutlined className="mr-2" />
                       Thông tin liên hệ & Giao hàng
                     </Title>
-                    <div className="flex justify-between gap-4">
+                    <div className="flex justify-between gap-4 items-start">
                       <Form.Item
                         name="customerName"
                         label={<span className={labelStyle}>Họ và tên <span className="text-red-500">*</span></span>}
                         rules={[{ required: true, message: "Nhập họ tên" }]}
                         className="w-full"
                       >
-                        <Input placeholder="Nguyễn Văn A" disabled={isLoggedIn || isAuthenticated} />
+                        {/*
+                         * KHÔNG disable khi đã đăng nhập. Trước đây field bị khoá
+                         * cứng nên nếu BE trả full_name/phone_number rỗng (hoặc
+                         * user Google chưa có SĐT) thì khách không thể nhập bù ->
+                         * không submit được form. Giờ chỉ điền sẵn, vẫn cho sửa.
+                         */}
+                        <Input placeholder="Nguyễn Văn A" />
                       </Form.Item>
 
                       {/* SĐT - simple field without OTP */}
@@ -733,7 +742,7 @@ export default function GuestOrderPage() {
                         ]}
                         className="w-full"
                       >
-                        <Input placeholder="0912345678" disabled={isLoggedIn || isAuthenticated} />
+                        <Input placeholder="0912345678" />
                       </Form.Item>
                     </div>
 
@@ -765,7 +774,13 @@ export default function GuestOrderPage() {
                           />
                         </Form.Item>
 
-                        {!isVerified && !isOtpSent && (
+                        {/*
+                         * Chỉ khách vãng lai mới cần OTP qua email.
+                         * Đã đăng nhập (tài khoản hoặc Google) thì danh tính đã
+                         * được xác thực rồi — hiện nút "Gửi OTP" ở đây là thừa
+                         * và gây nhầm lẫn.
+                         */}
+                        {!isVerified && !isOtpSent && !(isLoggedIn || isAuthenticated) && (
                           <Button
                             type="primary"
                             onClick={onSendOtp}
@@ -1340,8 +1355,7 @@ export default function GuestOrderPage() {
           display: none;
         }
         .compact-form .ant-form-item {
-          /* Do not set margin-bottom here blindly; or just make standard form tight */
-          /* margin-bottom: 12px; */
+          margin-bottom: 16px;
         }
         .compact-form .ant-form-item-explain-error {
           font-size: 12px;
@@ -1349,6 +1363,28 @@ export default function GuestOrderPage() {
         }
         .compact-form .ant-form-item-label {
           padding-bottom: 4px;
+        }
+        /* Label luôn 1 dòng, không đẩy input lệch hàng khi tên field dài */
+        .compact-form .ant-form-item-label > label {
+          height: auto;
+          min-height: 22px;
+          line-height: 22px;
+          white-space: nowrap;
+        }
+        /* Mọi ô nhập cùng chiều cao -> 2 cột thẳng hàng */
+        .compact-form .ant-input,
+        .compact-form .ant-input-affix-wrapper,
+        .compact-form .ant-select-selector,
+        .compact-form .ant-picker,
+        .compact-form .ant-input-number {
+          min-height: 40px;
+        }
+        .compact-form .ant-input-affix-wrapper > .ant-input {
+          min-height: auto;
+        }
+        /* Ô nhập trong flex row không bị co giãn lệch */
+        .compact-form .ant-form-item-control-input {
+          min-height: 40px;
         }
       `}</style>
       </div>

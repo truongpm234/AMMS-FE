@@ -268,7 +268,7 @@ export default function CustomerOrderPage() {
             <Row gutter={24}>
               {/* Left Column: Contact Info */}
               <Col xs={24} lg={12}>
-                <div className='border-r border-gray-200 pr-8 lg:border-r'>
+                <div className='lg:border-r lg:border-gray-200 lg:pr-8'>
                   <Title level={4} className='text-blue-700 mb-6'>
                     <EnvironmentOutlined className='mr-2' />
                     Thông tin liên hệ & Giao hàng
@@ -277,22 +277,29 @@ export default function CustomerOrderPage() {
                   <Form.Item
                     name='customerName'
                     label={<span className={labelStyle}>Họ và tên</span>}
+                    rules={[{ required: true, message: 'Nhập họ tên' }]}
                   >
-                    <Input disabled className='bg-gray-50' />
+                    {/* Điền sẵn nhưng vẫn cho sửa — xem giải thích ở /order */}
+                    <Input placeholder='Nguyễn Văn A' />
                   </Form.Item>
 
                   <Form.Item
                     name='phone'
                     label={<span className={labelStyle}>Số điện thoại</span>}
+                    rules={[
+                      { required: true, message: 'Nhập SĐT' },
+                      { pattern: /^0\d{9}$/, message: 'SĐT không hợp lệ' },
+                    ]}
                   >
-                    <Input disabled className='bg-gray-50' />
+                    <Input placeholder='0912345678' />
                   </Form.Item>
 
                   <Form.Item
                     name='email'
                     label={<span className={labelStyle}>Email</span>}
+                    rules={[{ type: 'email', message: 'Email không hợp lệ' }]}
                   >
-                    <Input disabled className='bg-gray-50' />
+                    <Input placeholder='email@example.com' />
                   </Form.Item>
 
                   {/* Address Selection */}
@@ -493,10 +500,35 @@ export default function CustomerOrderPage() {
           display: none;
         }
         .compact-form .ant-form-item {
-          margin-bottom: 12px;
+          margin-bottom: 16px;
+        }
+        .compact-form .ant-form-item-explain-error {
+          font-size: 12px;
+          line-height: 1.2;
         }
         .compact-form .ant-form-item-label {
           padding-bottom: 4px;
+        }
+        /* Label luôn 1 dòng, không đẩy input lệch hàng khi tên field dài */
+        .compact-form .ant-form-item-label > label {
+          height: auto;
+          min-height: 22px;
+          line-height: 22px;
+          white-space: nowrap;
+        }
+        /* Mọi ô nhập cùng chiều cao -> 2 cột thẳng hàng */
+        .compact-form .ant-input,
+        .compact-form .ant-input-affix-wrapper,
+        .compact-form .ant-select-selector,
+        .compact-form .ant-picker,
+        .compact-form .ant-input-number {
+          min-height: 40px;
+        }
+        .compact-form .ant-input-affix-wrapper > .ant-input {
+          min-height: auto;
+        }
+        .compact-form .ant-form-item-control-input {
+          min-height: 40px;
         }
       `}</style>
     </div>
