@@ -6,7 +6,7 @@ import Footer from "@/components/Footer/Footer";
 import { managerNavItems } from "@/components/sidebar/presets";
 import Sidebar from "@/components/sidebar/Sidebar";
 import RoleHeader from "@/components/Header/RoleHeader";
-import { ConfigProvider } from "antd";
+import { App, ConfigProvider } from "antd";
 import { roleTheme } from "@/lib/antdTheme";
 import { useRouter } from "next/navigation";
 import React from "react";
@@ -78,68 +78,76 @@ export default function LayoutManager({
 
   return (
     <ConfigProvider theme={roleTheme("#1e3a8a")}>
-      <div 
-        className="app-canvas"
-        style={{ 
-          '--color-primary': '#1e3a8a', 
-          '--color-primary-light': '#3b82f6', 
-          '--color-primary-dark': '#1e3a8a' 
-        } as React.CSSProperties}
-      >
-      {/* Sidebar */}
-      {/* <aside className="fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200">
-        <div className="p-6">
-          <h1 className="text-blue-600 text-2xl font-semibold">Quản lý </h1>
-        </div>
+      {/*
+       * <App> BẮT BUỘC để Modal.confirm / message / notification dạng
+       * static method nhận được theme của ConfigProvider.
+       * antd v6 render static method vào React root RIÊNG -> không đọc
+       * được ConfigProvider context nếu thiếu <App>.
+       */}
+      <App>
+        <div 
+          className="app-canvas"
+          style={{ 
+            '--color-primary': '#1e3a8a', 
+            '--color-primary-light': '#3b82f6', 
+            '--color-primary-dark': '#1e3a8a' 
+          } as React.CSSProperties}
+        >
+        {/* Sidebar */}
+        {/* <aside className="fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200">
+          <div className="p-6">
+            <h1 className="text-blue-600 text-2xl font-semibold">Quản lý </h1>
+          </div>
 
-        <nav className="px-4">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = false; // You can implement active state logic here
+          <nav className="px-4">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = false; // You can implement active state logic here
 
-            return (
-              <Link
-                href={item.path}
-                key={item.path}
-                className={`flex items-center gap-3 px-4 py-3 mb-1 rounded-lg transition-colors ${
-                  isActive
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-gray-700 hover:bg-gray-100"
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      </aside> */}
+              return (
+                <Link
+                  href={item.path}
+                  key={item.path}
+                  className={`flex items-center gap-3 px-4 py-3 mb-1 rounded-lg transition-colors ${
+                    isActive
+                      ? "bg-blue-50 text-blue-600"
+                      : "text-gray-700 hover:bg-gray-100"
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </aside> */}
 
-      <Sidebar
-        className="bg-blue-900 text-white"
-        navItems={[...managerNavItems]}
-        onLogout={handleLogout}
-        onItemClick={(item) => {
-          // Xử lý khi click vào item
-        }}
-      />
-
-      {/* Content wrapper (bù khoảng sidebar fixed) */}
-      <div className="ml-72 min-h-screen flex flex-col">
-        <RoleHeader
-          userInfo={userInfo}
+        <Sidebar
+          className="bg-blue-900 text-white"
+          navItems={[...managerNavItems]}
           onLogout={handleLogout}
-          onNavigateToRequest={handleNavigate}
-          theme="blue"
+          onItemClick={(item) => {
+            // Xử lý khi click vào item
+          }}
         />
-        {/* Main content */}
-        <main className="flex-1 p-6">
-          {children}
-        </main>
 
-        <Footer />
+        {/* Content wrapper (bù khoảng sidebar fixed) */}
+        <div className="ml-72 min-h-screen flex flex-col">
+          <RoleHeader
+            userInfo={userInfo}
+            onLogout={handleLogout}
+            onNavigateToRequest={handleNavigate}
+            theme="blue"
+          />
+          {/* Main content */}
+          <main className="flex-1 p-6">
+            {children}
+          </main>
+
+          <Footer />
+        </div>
       </div>
-    </div>
-    </ConfigProvider>
+      </App>
+</ConfigProvider>
   );
 }

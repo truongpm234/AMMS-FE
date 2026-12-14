@@ -5,7 +5,7 @@ import { ROLE_LABELS } from "@/lib/roles";
 import { consultantNavItems } from "@/components/sidebar/presets";
 import RoleHeader from "@/components/Header/RoleHeader";
 import Sidebar from "@/components/sidebar/Sidebar";
-import { ConfigProvider } from "antd";
+import { App, ConfigProvider } from "antd";
 import { roleTheme } from "@/lib/antdTheme";
 import { useRouter } from "next/navigation";
 import React from "react";
@@ -80,67 +80,75 @@ export default function LayoutConsultant({
   };
   return (
     <ConfigProvider theme={roleTheme("#581c87")}>
-      <div 
-        className="app-canvas"
-        style={{ 
-          '--color-primary': '#581c87', 
-          '--color-primary-light': '#7e22ce', 
-          '--color-primary-dark': '#3b0764' 
-        } as React.CSSProperties}
-      >
-      {/* Sidebar */}
+      {/*
+       * <App> BẮT BUỘC để Modal.confirm / message / notification dạng
+       * static method nhận được theme của ConfigProvider.
+       * antd v6 render static method vào React root RIÊNG -> không đọc
+       * được ConfigProvider context nếu thiếu <App>.
+       */}
+      <App>
+        <div 
+          className="app-canvas"
+          style={{ 
+            '--color-primary': '#581c87', 
+            '--color-primary-light': '#7e22ce', 
+            '--color-primary-dark': '#3b0764' 
+          } as React.CSSProperties}
+        >
+        {/* Sidebar */}
 
-      <Sidebar
-        className="bg-purple-900 text-white"
-        navItems={[...consultantNavItems]}
-        onLogout={handleLogout}
-        onItemClick={(item) => {
-
-        }}
-      />
-
-      {/* Main content */}
-      <div className="ml-72 flex flex-col min-h-screen">
-        <RoleHeader
-          userInfo={userInfo}
+        <Sidebar
+          className="bg-purple-900 text-white"
+          navItems={[...consultantNavItems]}
           onLogout={handleLogout}
-          onNavigateToRequest={handleNavigate}
-          theme="purple"
-        />
-        <main className="flex-1">
-          {/* Content */}
-          <div className=" min-h-full">
-            {children}
-          </div>
-        </main>
+          onItemClick={(item) => {
 
-        {/* Footer main */}
-        <footer className="glass mt-auto rounded-none border-x-0 border-b-0 p-4">
-          <div className="flex justify-between items-center text-sm">
-            <p className="text-slate-600">
-              Hệ thống quản lý công ty in ấn •
-              <span className="text-[var(--color-primary)] font-medium ml-1">
-                {new Date().toLocaleDateString("vi-VN")}
-              </span>
-            </p>
-            <div className="flex gap-6">
-              <p className="text-slate-600">
-                copyright © 2026
-              </p>
-              {/* <button className="text-primary hover:text-primary-dark transition-colors">
-                Trợ giúp
-              </button>
-              <button className="text-primary hover:text-primary-dark transition-colors">
-                Cài đặt
-              </button>
-              <button className="text-accent hover:text-accent-dark transition-colors font-medium">
-                Báo cáo sự cố
-              </button> */}
+          }}
+        />
+
+        {/* Main content */}
+        <div className="ml-72 flex flex-col min-h-screen">
+          <RoleHeader
+            userInfo={userInfo}
+            onLogout={handleLogout}
+            onNavigateToRequest={handleNavigate}
+            theme="purple"
+          />
+          <main className="flex-1">
+            {/* Content */}
+            <div className=" min-h-full">
+              {children}
             </div>
-          </div>
-        </footer>
+          </main>
+
+          {/* Footer main */}
+          <footer className="glass mt-auto rounded-none border-x-0 border-b-0 p-4">
+            <div className="flex justify-between items-center text-sm">
+              <p className="text-slate-600">
+                Hệ thống quản lý công ty in ấn •
+                <span className="text-[var(--color-primary)] font-medium ml-1">
+                  {new Date().toLocaleDateString("vi-VN")}
+                </span>
+              </p>
+              <div className="flex gap-6">
+                <p className="text-slate-600">
+                  copyright © 2026
+                </p>
+                {/* <button className="text-primary hover:text-primary-dark transition-colors">
+                  Trợ giúp
+                </button>
+                <button className="text-primary hover:text-primary-dark transition-colors">
+                  Cài đặt
+                </button>
+                <button className="text-accent hover:text-accent-dark transition-colors font-medium">
+                  Báo cáo sự cố
+                </button> */}
+              </div>
+            </div>
+          </footer>
+        </div>
       </div>
-    </div>
-    </ConfigProvider>
+      </App>
+</ConfigProvider>
   );
 }

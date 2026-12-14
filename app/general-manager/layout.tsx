@@ -7,7 +7,7 @@ import Footer from "@/components/Footer/Footer";
 import { generalManagerNavItems } from "@/components/sidebar/presets";
 import Sidebar from "@/components/sidebar/Sidebar";
 import RoleHeader from "@/components/Header/RoleHeader";
-import { ConfigProvider } from "antd";
+import { App, ConfigProvider } from "antd";
 import { roleTheme } from "@/lib/antdTheme";
 import { useRouter } from "next/navigation";
 import React from "react";
@@ -49,38 +49,46 @@ export default function LayoutWarehouse({
 
   return (
     <ConfigProvider theme={roleTheme("#78350f")}>
-      <div 
-        className="app-canvas"
-        style={{ 
-          '--color-primary': '#78350f', 
-          '--color-primary-light': '#b45309', 
-          '--color-primary-dark': '#78350f' 
-        } as React.CSSProperties}
-      >
-      {/* Sidebar */}
-      <Sidebar
-        className="bg-amber-900 text-white"
-        navItems={generalManagerNavItems}
-        onLogout={handleLogout}
-      />
-
-      {/* Content area (né sidebar) */}
-      <div className="ml-72 flex min-h-screen flex-col">
-        <RoleHeader
-          userInfo={userInfo}
+      {/*
+       * <App> BẮT BUỘC để Modal.confirm / message / notification dạng
+       * static method nhận được theme của ConfigProvider.
+       * antd v6 render static method vào React root RIÊNG -> không đọc
+       * được ConfigProvider context nếu thiếu <App>.
+       */}
+      <App>
+        <div 
+          className="app-canvas"
+          style={{ 
+            '--color-primary': '#78350f', 
+            '--color-primary-light': '#b45309', 
+            '--color-primary-dark': '#78350f' 
+          } as React.CSSProperties}
+        >
+        {/* Sidebar */}
+        <Sidebar
+          className="bg-amber-900 text-white"
+          navItems={generalManagerNavItems}
           onLogout={handleLogout}
-          onNavigateToRequest={handleNavigate}
-          theme="amber"
         />
-        {/* Main */}
-        <main className="flex-1 p-8">
-          {children}
-        </main>
 
-        {/* Footer */}
-        <Footer />
+        {/* Content area (né sidebar) */}
+        <div className="ml-72 flex min-h-screen flex-col">
+          <RoleHeader
+            userInfo={userInfo}
+            onLogout={handleLogout}
+            onNavigateToRequest={handleNavigate}
+            theme="amber"
+          />
+          {/* Main */}
+          <main className="flex-1 p-8">
+            {children}
+          </main>
+
+          {/* Footer */}
+          <Footer />
+        </div>
       </div>
-    </div>
-    </ConfigProvider>
+      </App>
+</ConfigProvider>
   );
 }
