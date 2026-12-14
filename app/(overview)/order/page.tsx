@@ -122,6 +122,13 @@ export default function GuestOrderPage() {
   const needsOtp = !isAccountUser;
   const canFillForm = isAccountUser || isVerified;
 
+  /*
+   * Theo dõi email để quyết định có khoá ô email hay không.
+   * PHẢI gọi useWatch ở đây (top-level), KHÔNG gọi trong JSX — gọi trong JSX
+   * là hook có điều kiện -> "Rendered fewer hooks than expected" và crash.
+   */
+  const emailValue = Form.useWatch("email", form);
+
   // File upload state
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -332,6 +339,15 @@ export default function GuestOrderPage() {
     const emailParam = searchParams.get("email");
     const verifiedParam = searchParams.get("verified");
 
+    /*
+     * Email "chắc chắn đúng" của người đang đăng nhập, theo thứ tự tin cậy:
+     *   1. CustomerContext — được set ngay lúc login (kể cả Google, từ JWT).
+     *   2. Query param ?email= — luồng khách vãng lai đã verify OTP.
+     * KHÔNG dùng email từ getUserById làm nguồn chính: nếu user_id sai (lỗi
+     * cũ gán role_id) thì đó là email của NGƯỜI KHÁC.
+     */
+    const knownEmail = customer?.email || emailParam || "";
+
     if (isAuthenticated && user?.user_id) {
       try {
         const res = await authApiRequest.getUserById(user.user_id);
@@ -340,8 +356,14 @@ export default function GuestOrderPage() {
           setApiUser(userData);
           form.setFieldsValue({
             customerName: userData.full_name || user.full_name,
-            phone: userData.phone_number || "",
-            email: userData.email || "",
+            phone: userData.phone_number || customer?.phone || "",
+            /*
+             * Ưu tiên email đã biết (từ lúc login) hơn email BE trả về.
+             * Nếu BE trả rỗng -> dùng knownEmail. Nếu cả hai rỗng -> undefined
+             * để placeholder hiện đúng nghĩa gợi ý, KHÔNG hiện "email@example.com"
+             * như thể đó là email thật của người dùng.
+             */
+            email: knownEmail || userData.email || undefined,
           });
           setIsVerified(true);
           setIsOtpSent(false);
@@ -353,9 +375,9 @@ export default function GuestOrderPage() {
          * Vẫn phải cho họ đặt hàng — điền tạm từ token, các field vẫn sửa được.
          */
         form.setFieldsValue({
-          customerName: user.full_name || "",
-          email: "",
-          phone: "",
+          customerName: user.full_name || customer?.name || "",
+          email: knownEmail || undefined,
+          phone: customer?.phone || "",
         });
         setIsVerified(true);
         setIsOtpSent(false);
@@ -364,7 +386,7 @@ export default function GuestOrderPage() {
       form.setFieldsValue({
         customerName: customer.name,
         phone: customer.phone,
-        email: customer.email,
+        email: customer.email || undefined,
       });
       setIsVerified(true);
       setIsOtpSent(false);
@@ -744,7 +766,7 @@ export default function GuestOrderPage() {
             )}
           </div>
 
-          <Card className="shadow-xl rounded-2xl bg-white/80 backdrop-blur-md">
+          <Card className="shadow-xl rounded-2xl bg-white/80 backdrop-blur-md" styles={{ body: { padding: 24 } }}>
             <Form
               form={form}
               layout="vertical"
@@ -753,51 +775,60 @@ export default function GuestOrderPage() {
               size="middle"
               className="compact-form"
             >
-              <Row gutter={24}>
+              {/*
+               * gutter={[32, 24]}: 32px ngang giữa 2 cột, 24px dọc khi xuống
+               * 1 cột ở màn hình nhỏ. Trước đây chỉ có gutter={24} nên khi
+               * wrap (xs) các khối dính sát nhau.
+               */}
+              <Row gutter={[32, 24]}>
                 {/* Left Column: Contact Info */}
                 <Col xs={24} lg={12}>
-                  <div className="lg:border-r border-gray-200 lg:pr-8">
+                  <div className="lg:border-r lg:border-gray-200 lg:pr-8 h-full">
                     <Title level={4} className="text-blue-700 mb-6">
                       <EnvironmentOutlined className="mr-2" />
                       Thông tin liên hệ & Giao hàng
                     </Title>
-                    <div className="flex justify-between gap-4 items-start">
-                      <Form.Item
-                        name="customerName"
-                        label={<span className={labelStyle}>Họ và tên <span className="text-red-500">*</span></span>}
-                        rules={[{ required: true, message: "Nhập họ tên" }]}
-                        className="w-full"
-                      >
-                        {/*
-                         * KHÔNG disable khi đã đăng nhập. Trước đây field bị khoá
-                         * cứng nên nếu BE trả full_name/phone_number rỗng (hoặc
-                         * user Google chưa có SĐT) thì khách không thể nhập bù ->
-                         * không submit được form. Giờ chỉ điền sẵn, vẫn cho sửa.
-                         */}
-                        <Input placeholder="Nguyễn Văn A" />
-                      </Form.Item>
+                    <Row gutter={16}>
+                      <Col xs={24} sm={12}>
+                        <Form.Item
+                          name="customerName"
+                          label={<span className={labelStyle}>Họ và tên <span className="text-red-500">*</span></span>}
+                          rules={[{ required: true, message: "Nhập họ tên" }]}
+                          className="mb-4"
+                        >
+                          {/*
+                           * KHÔNG disable khi đã đăng nhập. Trước đây field bị khoá
+                           * cứng nên nếu BE trả full_name/phone_number rỗng (hoặc
+                           * user Google chưa có SĐT) thì khách không thể nhập bù ->
+                           * không submit được form. Giờ chỉ điền sẵn, vẫn cho sửa.
+                           */}
+                          <Input placeholder="Nguyễn Văn A" />
+                        </Form.Item>
+                      </Col>
 
                       {/* SĐT - simple field without OTP */}
-                      <Form.Item
-                        name="phone"
-                        label={<span className={labelStyle}>SĐT <span className="text-red-500">*</span></span>}
-                        rules={[
-                          { required: true, message: "Nhập SĐT" },
-                          { pattern: /^0\d{9}$/, message: "SĐT không hợp lệ" },
-                        ]}
-                        className="w-full"
-                      >
-                        <Input placeholder="0912345678" />
-                      </Form.Item>
-                    </div>
+                      <Col xs={24} sm={12}>
+                        <Form.Item
+                          name="phone"
+                          label={<span className={labelStyle}>SĐT <span className="text-red-500">*</span></span>}
+                          rules={[
+                            { required: true, message: "Nhập SĐT" },
+                            { pattern: /^0\d{9}$/, message: "SĐT không hợp lệ" },
+                          ]}
+                          className="mb-4"
+                        >
+                          <Input placeholder="0912345678" />
+                        </Form.Item>
+                      </Col>
+                    </Row>
 
                     {/* Email + OTP verification */}
-                    <div className="mb-3">
+                    <div className="mb-4">
                       {/* Email row */}
-                      <div className={`${labelStyle} mb-1`}>
+                      <div className={`${labelStyle} mb-2`}>
                         Email <span className="text-red-500">*</span>
                       </div>
-                      <div className="flex gap-2 items-start mb-3">
+                      <div className="flex gap-2 items-start">
                         <Form.Item
                           name="email"
                           className="flex-1 mb-0"
@@ -808,14 +839,23 @@ export default function GuestOrderPage() {
                         >
                           <Input
                             placeholder="email@example.com"
-                            disabled={isOtpSent || isVerified || isAccountUser}
+                            /*
+                             * Chỉ khoá khi email ĐÃ có giá trị. Nếu rỗng (user
+                             * Google chưa có email trong hồ sơ) thì phải cho
+                             * nhập, nếu không sẽ không submit được vì required.
+                             */
+                            disabled={
+                              isOtpSent ||
+                              isVerified ||
+                              (isAccountUser && !!emailValue)
+                            }
                             suffix={
                               isAccountUser ? (
-                                <span className="text-green-600 text-sm flex items-center">
+                                <span className="text-green-600 text-sm flex items-center whitespace-nowrap">
                                   <CheckCircleOutlined className="mr-1" /> Tài khoản
                                 </span>
                               ) : isVerified ? (
-                                <span className="text-green-600 text-sm flex items-center">
+                                <span className="text-green-600 text-sm flex items-center whitespace-nowrap">
                                   <CheckCircleOutlined className="mr-1" /> Đã xác minh
                                 </span>
                               ) : null
@@ -834,6 +874,7 @@ export default function GuestOrderPage() {
                             type="primary"
                             onClick={onSendOtp}
                             loading={loadingOtp}
+                            className="shrink-0"
                           >
                             Gửi OTP
                           </Button>
@@ -893,10 +934,10 @@ export default function GuestOrderPage() {
 
                     {/* Shipping Address - Map Picker */}
                     <div
-                      className={`pt-4 border-t ${!canFillForm ? "opacity-50 pointer-events-none" : ""
+                      className={`pt-4 border-t border-gray-200 ${!canFillForm ? "opacity-50 pointer-events-none" : ""
                         }`}
                     >
-                      <div className="flex justify-between items-center mb-3">
+                      <div className="flex justify-between items-center gap-2 mb-2">
                         <div className={`${labelStyle}`}>
                           Địa chỉ giao hàng <span className="text-red-500">*</span>
                         </div>
@@ -905,6 +946,7 @@ export default function GuestOrderPage() {
                             type="link"
                             size="small"
                             onClick={handleToggleNewAddress}
+                            className="shrink-0 px-0"
                           >
                             {useNewAddress ? "Chọn địa chỉ đã lưu" : "Nhập địa chỉ mới"}
                           </Button>
@@ -967,9 +1009,8 @@ export default function GuestOrderPage() {
                 {/* Right Column: Order Info */}
                 <Col xs={24} lg={12}>
                   <div
-                    className={
-                      !canFillForm ? "opacity-50 pointer-events-none" : ""
-                    }
+                    className={`h-full ${!canFillForm ? "opacity-50 pointer-events-none" : ""
+                      }`}
                   >
                     {!canFillForm && (
                       <div className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-lg text-orange-700 text-sm">
@@ -1115,15 +1156,18 @@ export default function GuestOrderPage() {
 
                     {/* Estimated Price */}
                     <Form.Item
-                      name="estimatedPrice"
-                      label={<span className={labelStyle}>Giá chỉ từ(<Text type="secondary" style={{ color: "#6b7280" }}>(Giá chỉ mang tính tham khảo, có thể thay đổi theo giá thị trường)</Text>)</span>}
+                      label={<span className={labelStyle}>Giá chỉ từ <Text type="secondary" style={{ color: "#6b7280" }}>(Giá chỉ mang tính tham khảo, có thể thay đổi theo giá thị trường)</Text></span>}
+                      className="mb-4"
                     >
+                      {/*
+                       * KHÔNG bọc Col bên trong Form.Item: Col là grid item,
+                       * đặt trong Form.Item (vốn là block) làm khối giá bị
+                       * lệch hàng và tràn khỏi cột phải.
+                       */}
                       {estimatedPrice !== null && estimatedPrice > 0 && (
-                        <Col xs={24} md={12} className="mt-4 md:mt-0">
-                          <div className="bg-orange-50 border border-orange-200 text-orange-600 font-bold px-2 py-[4px] rounded-lg text-lg text-right">
-                            {formatVietnameseNumber(estimatedPrice)} VNĐ
-                          </div>
-                        </Col>
+                        <div className="bg-orange-50 border border-orange-200 text-orange-600 font-bold px-3 py-2 rounded-lg text-lg text-right">
+                          {formatVietnameseNumber(estimatedPrice)} VNĐ
+                        </div>
                       )}
                     </Form.Item>
 

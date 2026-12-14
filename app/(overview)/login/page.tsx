@@ -30,6 +30,13 @@ type GoogleJwtPayload = {
   email: string;
   name: string;
   roleid: string; // 👈 claim BE đã set
+  /*
+   * BE phát claim "user_id" (JWTService.GenerateTokenForGoogle) và
+   * ClaimTypes.NameIdentifier (map thành "nameid" trong JWT).
+   * Khai báo optional vì token cũ có thể chưa có.
+   */
+  user_id?: string | number;
+  nameid?: string | number;
   exp: number;
 };
 
@@ -239,9 +246,26 @@ export default function LoginPage() {
         maxAge: 120 * 60,
       });
 
+      /*
+       * Lấy user_id THẬT từ JWT.
+       *
+       * TRƯỚC ĐÂY: `user_id: role_id` kèm ghi chú "BE Google chưa trả".
+       * Nhưng BE ĐÃ trả — JWTService.GenerateTokenForGoogle phát claim
+       * "user_id" = user.user_id thật. Gán nhầm role_id vào user_id khiến
+       * trang /order gọi getUserById(role_id) và lấy hồ sơ của NGƯỜI KHÁC
+       * (vd role_id=1 -> user id=1), nên form hiện email không phải của
+       * người vừa đăng nhập.
+       *
+       * Thứ tự fallback: claim user_id -> NameIdentifier -> 0 (không có).
+       * Không fallback về role_id nữa vì đó chính là nguồn gốc lỗi.
+       */
+      const googleUserId = Number(
+        decoded.user_id ?? decoded.nameid ?? 0
+      );
+
       // Lưu auth context
       login(token, {
-        user_id: role_id, // BE Google chưa trả
+        user_id: Number.isFinite(googleUserId) ? googleUserId : 0,
         role_id,
         full_name: decoded.name,
       });
@@ -249,8 +273,12 @@ export default function LoginPage() {
       // Redirect giống login thường — dùng mapping tập trung lib/roles.ts
       if (role_id === ROLE.CUSTOMER) {
         const googleMockCustomer: Customer = {
-          id: `CUST-${role_id}`,
-          phone: "0123456789",
+          id: `CUST-${googleUserId || role_id}`,
+          /*
+           * KHÔNG bịa SĐT "0123456789": số giả này lọt vào form đặt hàng và
+           * vào đơn hàng thật. Để rỗng cho khách tự nhập (form vẫn cho sửa).
+           */
+          phone: "",
           name: decoded.name || "Customer",
           email: decoded.email || "",
           createdAt: new Date().toISOString(),

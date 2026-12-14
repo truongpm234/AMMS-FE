@@ -29,14 +29,13 @@ export interface AddressResult {
  * Nominatim (OpenStreetMap) yêu cầu:
  *  - Không quá 1 request/giây (vượt sẽ bị trả 403/429)
  *  - Có header nhận diện ứng dụng
- * Trước đây code gọi thẳng fetch không abort -> gõ nhanh sẽ bắn nhiều
- * request song song, request cũ về sau đè kết quả mới, và khi bị 429 thì
- * im lặng trả mảng rỗng nên người dùng thấy "không hoạt động".
+ *
+ * KHÔNG gọi thẳng nominatim.openstreetmap.org từ browser nữa: Nominatim
+ * chặn request cross-origin nên fetch ném "TypeError: Failed to fetch".
+ * Mọi request đi qua Route Handler nội bộ /api/geocode (server-side proxy,
+ * xem app/api/geocode/route.ts) — không bị CORS, giữ được User-Agent.
  */
-const NOMINATIM_HEADERS = {
-  Accept: 'application/json',
-  'Accept-Language': 'vi',
-}
+const GEOCODE_ENDPOINT = "/api/geocode";
 
 interface AddressMapPickerProps {
   value?: AddressResult
@@ -112,10 +111,14 @@ export default function AddressMapPicker({
       try {
         await throttleNominatim()
         const response = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=vi`,
-          { headers: NOMINATIM_HEADERS }
+          `${GEOCODE_ENDPOINT}?lat=${lat}&lon=${lng}`,
+          { headers: { Accept: 'application/json' } }
         )
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        if (!response.ok) {
+          // Đọc message BE proxy trả về để log rõ nguyên nhân
+          const errBody = await response.json().catch(() => null)
+          throw new Error(errBody?.error || `HTTP ${response.status}`)
+        }
         const data = await response.json()
         const formattedAddress = data.display_name || `${lat.toFixed(6)}, ${lng.toFixed(6)}`
 
@@ -175,18 +178,22 @@ export default function AddressMapPicker({
     try {
       await throttleNominatim()
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-          query
-        )}&countrycodes=vn&limit=5&accept-language=vi`,
-        { headers: NOMINATIM_HEADERS, signal: controller.signal }
+        `${GEOCODE_ENDPOINT}?q=${encodeURIComponent(query)}`,
+        { headers: { Accept: 'application/json' }, signal: controller.signal }
       )
 
       if (!response.ok) {
-        // 429 = vượt giới hạn 1 req/s, 403 = bị chặn
+        /*
+         * Proxy trả { error } kèm status gốc (429 = vượt 1 req/s,
+         * 502 = không kết nối được Nominatim). Hiện đúng thông báo đó
+         * thay vì "Failed to fetch" chung chung.
+         */
+        const errBody = await response.json().catch(() => null)
         throw new Error(
-          response.status === 429
-            ? 'Bạn tìm quá nhanh, vui lòng chờ 1 giây rồi thử lại.'
-            : `Không tìm được địa chỉ (HTTP ${response.status}).`
+          errBody?.error ||
+            (response.status === 429
+              ? 'Bạn tìm quá nhanh, vui lòng chờ 1 giây rồi thử lại.'
+              : `Không tìm được địa chỉ (HTTP ${response.status}).`)
         )
       }
 
