@@ -226,17 +226,36 @@ export default function LoginPage() {
       const res = await authApiRequest.loginWithGoogle(
         response.credential
       );
-      // BE Google trả access_token
-      const token: string = res.access_token.result;
-      if (typeof token !== "string") throw new Error("Token không hợp lệ");
-      // Decode JWT để lấy role
-      const decoded = jwtDecode<GoogleJwtPayload>(token);
 
-      if (!decoded.roleid) {
-        throw new Error("JWT không chứa roleid");
+      /*
+       * BE (commit 0febdc9) trả access_token dạng { result: "<jwt>" }.
+       * Giữ tương thích cả 2 dạng: chuỗi thuần hoặc object có .result.
+       */
+      const rawToken: unknown = res?.access_token;
+      const token: string =
+        typeof rawToken === "string"
+          ? rawToken
+          : (rawToken as { result?: string } | undefined)?.result ?? "";
+      if (typeof token !== "string" || !token) {
+        throw new Error("Token không hợp lệ");
       }
 
-      const role_id = Number(decoded.roleid);
+      /*
+       * BE ĐÃ trả user_id / role_id / full_name trực tiếp trong response.
+       * Ưu tiên dùng chúng; chỉ decode JWT làm fallback cho BE cũ.
+       * (Trước đây FE decode JWT và từng gán nhầm role_id vào user_id ->
+       *  /order gọi getUserById(role_id) và lấy hồ sơ của NGƯỜI KHÁC.)
+       */
+      const decoded = jwtDecode<GoogleJwtPayload>(token);
+
+      const role_id = Number(res?.role_id ?? decoded.roleid ?? 0);
+      if (!role_id) {
+        throw new Error("Không xác định được quyền người dùng");
+      }
+
+      const googleUserId = Number(
+        res?.user_id ?? decoded.user_id ?? decoded.nameid ?? 0
+      );
 
       // Lưu token (xem giải thích cờ `secure` ở nhánh đăng nhập thường)
       setCookie("token", token, {
@@ -246,28 +265,11 @@ export default function LoginPage() {
         maxAge: 120 * 60,
       });
 
-      /*
-       * Lấy user_id THẬT từ JWT.
-       *
-       * TRƯỚC ĐÂY: `user_id: role_id` kèm ghi chú "BE Google chưa trả".
-       * Nhưng BE ĐÃ trả — JWTService.GenerateTokenForGoogle phát claim
-       * "user_id" = user.user_id thật. Gán nhầm role_id vào user_id khiến
-       * trang /order gọi getUserById(role_id) và lấy hồ sơ của NGƯỜI KHÁC
-       * (vd role_id=1 -> user id=1), nên form hiện email không phải của
-       * người vừa đăng nhập.
-       *
-       * Thứ tự fallback: claim user_id -> NameIdentifier -> 0 (không có).
-       * Không fallback về role_id nữa vì đó chính là nguồn gốc lỗi.
-       */
-      const googleUserId = Number(
-        decoded.user_id ?? decoded.nameid ?? 0
-      );
-
       // Lưu auth context
       login(token, {
         user_id: Number.isFinite(googleUserId) ? googleUserId : 0,
         role_id,
-        full_name: decoded.name,
+        full_name: res?.full_name || res?.name || decoded.name,
       });
 
       // Redirect giống login thường — dùng mapping tập trung lib/roles.ts
@@ -279,8 +281,13 @@ export default function LoginPage() {
            * vào đơn hàng thật. Để rỗng cho khách tự nhập (form vẫn cho sửa).
            */
           phone: "",
-          name: decoded.name || "Customer",
-          email: decoded.email || "",
+          name: res?.full_name || res?.name || decoded.name || "Customer",
+          /*
+           * Email lấy từ response BE (payload Google) — đây là nguồn đúng.
+           * Trước đây lấy decoded.email, có thể undefined nếu JWT không có
+           * claim email -> form hiện placeholder "email@example.com".
+           */
+          email: res?.email || decoded.email || "",
           createdAt: new Date().toISOString(),
           addresses: []
         };

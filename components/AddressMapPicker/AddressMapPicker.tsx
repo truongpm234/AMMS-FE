@@ -208,8 +208,20 @@ export default function AddressMapPicker({
       if ((error as Error)?.name === 'AbortError') return
       console.error('Search error:', error)
       setSearchResults([])
+      /*
+       * "Failed to fetch" là lỗi mạng/CORS, KHÔNG phải lỗi nghiệp vụ.
+       * Hiện nguyên văn "Failed to fetch" ra UI khiến người dùng không hiểu
+       * gì. Đổi thành thông báo thân thiện, giữ nguyên các lỗi đã có message
+       * rõ ràng (429, 502 từ proxy).
+       */
+      const isNetworkError =
+        error instanceof TypeError && /failed to fetch|networkerror/i.test(error.message)
       setSearchError(
-        error instanceof Error ? error.message : 'Không tìm được địa chỉ, vui lòng thử lại.'
+        isNetworkError
+          ? 'Không kết nối được dịch vụ tìm địa chỉ. Kiểm tra mạng rồi thử lại.'
+          : error instanceof Error
+            ? error.message
+            : 'Không tìm được địa chỉ, vui lòng thử lại.'
       )
     } finally {
       setIsSearching(false)

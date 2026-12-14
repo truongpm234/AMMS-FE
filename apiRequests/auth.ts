@@ -8,11 +8,24 @@ import {
 import axios from "axios";
 
 
+/**
+ * Response của POST /login-with-google (BE commit 0febdc9).
+ *
+ * BE ĐÃ thêm user_id / role_id / full_name vào response. Trước đây FE phải
+ * decode JWT để đoán user_id (và từng gán nhầm role_id -> lấy hồ sơ người
+ * khác). Nay dùng thẳng field trong response, chỉ fallback về JWT nếu BE cũ.
+ *
+ * user_id / role_id có thể null trên lý thuyết, nhưng BE trả 500 thay vì 200
+ * khi không tạo được user, nên nhận 200 thì luôn có giá trị.
+ */
 export type GoogleLoginRes = {
   access_token: string;
+  user_id?: number | null;
+  role_id?: number | null;
   email: string;
   name: string;
-  avatar: string;
+  full_name?: string | null;
+  avatar?: string | null;
 };
 
 interface RegisterBodyType {
